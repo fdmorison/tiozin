@@ -111,6 +111,7 @@ def test_add_should_raise_schema_error_when_parent_cannot_hold_properties():
         (Schema.timestamp, "timestamp"),
         (Schema.time, "time"),
         (Schema.object, "object"),
+        (Schema.vector, "vector"),
     ],
 )
 def test_builder_should_add_property_of_its_type(builder, expected):
@@ -178,6 +179,12 @@ def test_builder_should_add_property_of_its_type(builder, expected):
         (Schema.int16, {"logicalType": "integer", "logicalTypeOptions": {"format": "i16"}}),
         (Schema.int32, {"logicalType": "integer", "logicalTypeOptions": {"format": "i32"}}),
         (Schema.int64, {"logicalType": "integer", "logicalTypeOptions": {"format": "i64"}}),
+        (Schema.int128, {"logicalType": "integer", "logicalTypeOptions": {"format": "i128"}}),
+        (Schema.uint8, {"logicalType": "integer", "logicalTypeOptions": {"format": "u8"}}),
+        (Schema.uint16, {"logicalType": "integer", "logicalTypeOptions": {"format": "u16"}}),
+        (Schema.uint32, {"logicalType": "integer", "logicalTypeOptions": {"format": "u32"}}),
+        (Schema.uint64, {"logicalType": "integer", "logicalTypeOptions": {"format": "u64"}}),
+        (Schema.uint128, {"logicalType": "integer", "logicalTypeOptions": {"format": "u128"}}),
         (Schema.float32, {"logicalType": "number", "logicalTypeOptions": {"format": "f32"}}),
         (Schema.float64, {"logicalType": "number", "logicalTypeOptions": {"format": "f64"}}),
         (Schema.uuid, {"logicalType": "string", "logicalTypeOptions": {"format": "uuid"}}),

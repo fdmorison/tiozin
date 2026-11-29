@@ -432,6 +432,30 @@ class Schema(Element):
         options = with_options(attributes, format=IntegerFormat.INT64)
         return self.integer(path, logicalTypeOptions=options, **attributes)
 
+    def int128(self, path: str | Iterable[str], **attributes) -> Schema:
+        options = with_options(attributes, format=IntegerFormat.INT128)
+        return self.integer(path, logicalTypeOptions=options, **attributes)
+
+    def uint8(self, path: str | Iterable[str], **attributes) -> Schema:
+        options = with_options(attributes, format=IntegerFormat.UINT8)
+        return self.integer(path, logicalTypeOptions=options, **attributes)
+
+    def uint16(self, path: str | Iterable[str], **attributes) -> Schema:
+        options = with_options(attributes, format=IntegerFormat.UINT16)
+        return self.integer(path, logicalTypeOptions=options, **attributes)
+
+    def uint32(self, path: str | Iterable[str], **attributes) -> Schema:
+        options = with_options(attributes, format=IntegerFormat.UINT32)
+        return self.integer(path, logicalTypeOptions=options, **attributes)
+
+    def uint64(self, path: str | Iterable[str], **attributes) -> Schema:
+        options = with_options(attributes, format=IntegerFormat.UINT64)
+        return self.integer(path, logicalTypeOptions=options, **attributes)
+
+    def uint128(self, path: str | Iterable[str], **attributes) -> Schema:
+        options = with_options(attributes, format=IntegerFormat.UINT128)
+        return self.integer(path, logicalTypeOptions=options, **attributes)
+
     def float32(self, path: str | Iterable[str], **attributes) -> Schema:
         options = with_options(attributes, format=NumberFormat.FLOAT32)
         return self.number(path, logicalTypeOptions=options, **attributes)
@@ -474,6 +498,9 @@ class Schema(Element):
 
     def fixed(self, path: str | Iterable[str], size: int, **attributes) -> Schema:
         return self.binary(path, typeSize=size, **attributes)
+
+    def vector(self, path: str | Iterable[str], **attributes) -> Schema:
+        return self.add(path, LogicalType.VECTOR, **attributes)
 
     def object(self, path: str | Iterable[str], **attributes) -> Schema:
         return self.add(path, LogicalType.OBJECT, **attributes)
