@@ -196,8 +196,8 @@ class TiozinLogicalType(StrEnum):
     Examples:
 
         ```python
-        schema["age"].retype(TiozinLogicalType.INT32)
-        schema["age"].retype("int32")
+        schema["age"].to_type(TiozinLogicalType.INT32)
+        schema["age"].to_type("int32")
         ```
     """
 

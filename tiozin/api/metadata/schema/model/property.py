@@ -425,7 +425,7 @@ class Property(Element):
         self.model_fields_set.discard("physicalType")
         return self
 
-    def retype(
+    def to_type(
         self,
         type: TypeName,
         precision: int = None,
@@ -438,7 +438,7 @@ class Property(Element):
         value: TypeName = None,
     ) -> Self:
         """
-        Forces the logical type of this property, without checking
+        Sets the logical type of this property, without checking
         compatibility. Documentation and constraints are kept.
 
         Args:
@@ -473,10 +473,10 @@ class Property(Element):
         Examples:
 
             ```python
-            property.retype("integer")
-            property.retype("int32")
-            property.retype("decimal", precision=10, scale=2)
-            property.retype("array", of="int32")
+            property.to_type("integer")
+            property.to_type("int32")
+            property.to_type("decimal", precision=10, scale=2)
+            property.to_type("array", of="int32")
             ```
         """
         SchemaError.raise_if_not_in(
@@ -499,14 +499,14 @@ class Property(Element):
         return method(**{name: arg for name, arg in arguments.items() if arg is not None})
 
     def to_string(self) -> Self:
-        """Forces the logical type to a string with no length limit."""
+        """Sets the logical type to a string with no length limit."""
         self._clear_type()
         self.logicalType = LogicalType.STRING
         return self
 
     def to_varchar(self, length: int = None) -> Self:
         """
-        Forces the logical type to a string of at most `length` characters, or
+        Sets the logical type to a string of at most `length` characters, or
         with no limit when `length` is not given.
         """
         SchemaError.raise_if(
@@ -523,28 +523,28 @@ class Property(Element):
         return self
 
     def to_char(self) -> Self:
-        """Forces the logical type to a string of exactly one character."""
+        """Sets the logical type to a string of exactly one character."""
         self._clear_type()
         self.logicalType = LogicalType.STRING
         self.logicalTypeOptions = StringOptions(minLength=1, maxLength=1)
         return self
 
     def to_uuid(self) -> Self:
-        """Forces the logical type to a string in the uuid format."""
+        """Sets the logical type to a string in the uuid format."""
         self._clear_type()
         self.logicalType = LogicalType.STRING
         self.logicalTypeOptions = StringOptions(format=TiozinLogicalType.UUID)
         return self
 
     def to_binary(self) -> Self:
-        """Forces the logical type to a string of raw bytes."""
+        """Sets the logical type to a string of raw bytes."""
         self._clear_type()
         self.logicalType = LogicalType.STRING
         self.binary = True
         return self
 
     def to_fixed(self, size: int = None) -> Self:
-        """Forces the logical type to a string of exactly `size` raw bytes."""
+        """Sets the logical type to a string of exactly `size` raw bytes."""
         SchemaError.raise_if(
             size is None,
             "A fixed type requires a size",
@@ -560,74 +560,74 @@ class Property(Element):
         return self
 
     def to_integer(self) -> Self:
-        """Forces the logical type to a 64-bit integer."""
+        """Sets the logical type to a 64-bit integer."""
         return self.to_int64()
 
     def to_int8(self) -> Self:
-        """Forces the logical type to an 8-bit integer."""
+        """Sets the logical type to an 8-bit integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT8)
         return self
 
     def to_int16(self) -> Self:
-        """Forces the logical type to a 16-bit integer."""
+        """Sets the logical type to a 16-bit integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT16)
         return self
 
     def to_int32(self) -> Self:
-        """Forces the logical type to a 32-bit integer."""
+        """Sets the logical type to a 32-bit integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT32)
         return self
 
     def to_int64(self) -> Self:
-        """Forces the logical type to a 64-bit integer."""
+        """Sets the logical type to a 64-bit integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT64)
         return self
 
     def to_int128(self) -> Self:
-        """Forces the logical type to a 128-bit integer."""
+        """Sets the logical type to a 128-bit integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT128)
         return self
 
     def to_uint8(self) -> Self:
-        """Forces the logical type to an 8-bit unsigned integer."""
+        """Sets the logical type to an 8-bit unsigned integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT8)
         return self
 
     def to_uint16(self) -> Self:
-        """Forces the logical type to a 16-bit unsigned integer."""
+        """Sets the logical type to a 16-bit unsigned integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT16)
         return self
 
     def to_uint32(self) -> Self:
-        """Forces the logical type to a 32-bit unsigned integer."""
+        """Sets the logical type to a 32-bit unsigned integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT32)
         return self
 
     def to_uint64(self) -> Self:
-        """Forces the logical type to a 64-bit unsigned integer."""
+        """Sets the logical type to a 64-bit unsigned integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT64)
         return self
 
     def to_uint128(self) -> Self:
-        """Forces the logical type to a 128-bit unsigned integer."""
+        """Sets the logical type to a 128-bit unsigned integer."""
         self._clear_type()
         self.logicalType = LogicalType.INTEGER
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT128)
@@ -635,7 +635,7 @@ class Property(Element):
 
     def to_number(self, precision: int = None, scale: int = None) -> Self:
         """
-        Forces the logical type to a 64-bit float, or to a decimal when
+        Sets the logical type to a 64-bit float, or to a decimal when
         `precision` or `scale` is given.
         """
         if precision is not None or scale is not None:
@@ -644,14 +644,14 @@ class Property(Element):
         return self.to_float64()
 
     def to_float32(self) -> Self:
-        """Forces the logical type to a 32-bit float."""
+        """Sets the logical type to a 32-bit float."""
         self._clear_type()
         self.logicalType = LogicalType.NUMBER
         self.logicalTypeOptions = NumberOptions(format=NumberFormat.FLOAT32)
         return self
 
     def to_float64(self) -> Self:
-        """Forces the logical type to a 64-bit float."""
+        """Sets the logical type to a 64-bit float."""
         self._clear_type()
         self.logicalType = LogicalType.NUMBER
         self.logicalTypeOptions = NumberOptions(format=NumberFormat.FLOAT64)
@@ -659,7 +659,7 @@ class Property(Element):
 
     def to_decimal(self, precision: int = None, scale: int = None) -> Self:
         """
-        Forces the logical type to a decimal of `precision` digits, `scale` of
+        Sets the logical type to a decimal of `precision` digits, `scale` of
         them after the point, 10 and 0 by default.
         """
         SchemaError.raise_if(
@@ -677,19 +677,19 @@ class Property(Element):
         return self
 
     def to_boolean(self) -> Self:
-        """Forces the logical type to a boolean."""
+        """Sets the logical type to a boolean."""
         self._clear_type()
         self.logicalType = LogicalType.BOOLEAN
         return self
 
     def to_date(self) -> Self:
-        """Forces the logical type to a date."""
+        """Sets the logical type to a date."""
         self._clear_type()
         self.logicalType = LogicalType.DATE
         return self
 
     def to_time(self, time_unit: TiozinTimeUnit | str = None) -> Self:
-        """Forces the logical type to a time of day, in micros by default."""
+        """Sets the logical type to a time of day, in micros by default."""
         SchemaError.raise_if_not_in(
             time_unit,
             list(TiozinTimeUnit),
@@ -702,19 +702,19 @@ class Property(Element):
         return self
 
     def to_time_millis(self) -> Self:
-        """Forces the logical type to a time of day in millis."""
+        """Sets the logical type to a time of day in millis."""
         return self.to_time(TiozinTimeUnit.MILLIS)
 
     def to_time_micros(self) -> Self:
-        """Forces the logical type to a time of day in micros."""
+        """Sets the logical type to a time of day in micros."""
         return self.to_time(TiozinTimeUnit.MICROS)
 
     def to_time_nanos(self) -> Self:
-        """Forces the logical type to a time of day in nanos."""
+        """Sets the logical type to a time of day in nanos."""
         return self.to_time(TiozinTimeUnit.NANOS)
 
     def to_timestamp(self, time_unit: TiozinTimeUnit | str = None) -> Self:
-        """Forces the logical type to a timestamp with timezone, in micros by default."""
+        """Sets the logical type to a timestamp with timezone, in micros by default."""
         SchemaError.raise_if_not_in(
             time_unit,
             list(TiozinTimeUnit),
@@ -728,19 +728,19 @@ class Property(Element):
         return self
 
     def to_timestamp_millis(self) -> Self:
-        """Forces the logical type to a timestamp with timezone in millis."""
+        """Sets the logical type to a timestamp with timezone in millis."""
         return self.to_timestamp(TiozinTimeUnit.MILLIS)
 
     def to_timestamp_micros(self) -> Self:
-        """Forces the logical type to a timestamp with timezone in micros."""
+        """Sets the logical type to a timestamp with timezone in micros."""
         return self.to_timestamp(TiozinTimeUnit.MICROS)
 
     def to_timestamp_nanos(self) -> Self:
-        """Forces the logical type to a timestamp with timezone in nanos."""
+        """Sets the logical type to a timestamp with timezone in nanos."""
         return self.to_timestamp(TiozinTimeUnit.NANOS)
 
     def to_timestamp_ntz(self, time_unit: TiozinTimeUnit | str = None) -> Self:
-        """Forces the logical type to a timestamp without timezone, in micros by default."""
+        """Sets the logical type to a timestamp without timezone, in micros by default."""
         SchemaError.raise_if_not_in(
             time_unit,
             list(TiozinTimeUnit),
@@ -754,14 +754,14 @@ class Property(Element):
         return self
 
     def to_object(self) -> Self:
-        """Forces the logical type to an object with no nested properties."""
+        """Sets the logical type to an object with no nested properties."""
         self._clear_type()
         self.logicalType = LogicalType.OBJECT
         self.properties = []
         return self
 
     def to_array(self, of: TypeName = None) -> Self:
-        """Forces the logical type to an array of `of` items, strings by default."""
+        """Sets the logical type to an array of `of` items, strings by default."""
         SchemaError.raise_if_not_in(
             of,
             TYPE_NAMES,
@@ -770,15 +770,15 @@ class Property(Element):
 
         self._clear_type()
         self.logicalType = LogicalType.ARRAY
-        self.items = Property().retype(default(of, LogicalType.STRING))
+        self.items = Property().to_type(default(of, LogicalType.STRING))
         return self
 
     def to_map(
         self,
-        value: TypeName = None,
         key: TypeName = None,
+        value: TypeName = None,
     ) -> Self:
-        """Forces the logical type to a map from `key` to `value`, strings by default."""
+        """Sets the logical type to a map from `key` to `value`, strings by default."""
         SchemaError.raise_if_not_in(
             key,
             TYPE_NAMES,
@@ -792,13 +792,13 @@ class Property(Element):
         self._clear_type()
         self.logicalType = LogicalType.MAP
         self.map = Map(
-            key=Property().retype(default(key, LogicalType.STRING)),
-            value=Property().retype(default(value, LogicalType.STRING)),
+            key=Property().to_type(default(key, LogicalType.STRING)),
+            value=Property().to_type(default(value, LogicalType.STRING)),
         )
         return self
 
     def to_vector(self) -> Self:
-        """Forces the logical type to a vector."""
+        """Sets the logical type to a vector."""
         self._clear_type()
         self.logicalType = LogicalType.VECTOR
         return self

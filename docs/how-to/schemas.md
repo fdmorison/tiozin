@@ -332,9 +332,9 @@ list(schema.normalize_field_names().flatten())
 
 Every operation in this section changes the schema in place and returns it. Call `clone()` first to keep the original.
 
-### Force the Logical Type of a Property
+### Set the Logical Type of a Property
 
-`retype()` gives a property that already exists a new logical type, without checking whether the old one is compatible. It accepts any logical type, any shortcut name from the table above, or one of the integer types described below. It changes the property in place and returns the property:
+`to_type()` gives a property that already exists a new logical type, without checking whether the old one is compatible. It accepts any logical type, any shortcut name from the table above, or one of the integer types described below. It changes the property in place and returns the property:
 
 ```python
 schema = (
@@ -343,8 +343,8 @@ schema = (
     .float32("total")
 )
 
-schema["id"].retype("int64")
-schema["total"].retype("decimal", precision=10, scale=2)
+schema["id"].to_type("int64")
+schema["total"].to_type("decimal", precision=10, scale=2)
 print(schema.to_yaml())
 ```
 
@@ -370,19 +370,19 @@ The new logical type replaces everything that belonged to the old one: the physi
 
 Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. An `object` starts with no nested properties.
 
-A few integer types have no builder but work with `retype()`. `int128` sets `integer` with the `i128` format. `uint8`, `uint16`, `uint32`, `uint64`, and `uint128` set `integer` with the unsigned formats `u8`, `u16`, `u32`, `u64`, and `u128`.
+A few integer types have no builder but work with `to_type()`. `int128` sets `integer` with the `i128` format. `uint8`, `uint16`, `uint32`, `uint64`, and `uint128` set `integer` with the unsigned formats `u8`, `u16`, `u32`, `u64`, and `u128`.
 
 Some types take keyword arguments:
 
-- `precision` and `scale` for a `decimal`, 10 and 0 when not given. A `number` with `precision` or `scale` also becomes a decimal, so `retype("number", scale=2)` gives a decimal with precision 10 and scale 2. The precision must be at least 1 and the scale at least 0.
+- `precision` and `scale` for a `decimal`, 10 and 0 when not given. A `number` with `precision` or `scale` also becomes a decimal, so `to_type("number", scale=2)` gives a decimal with precision 10 and scale 2. The precision must be at least 1 and the scale at least 0.
 - `length` for a `varchar`, its maximum length, at least 1. Without it, the `varchar` has no length limit. A `char` always has length 1.
 - `size` for a `fixed`, at least 1. It has no default, so a `fixed` always needs it.
-- `time_unit` for a `time`, `timestamp`, or `timestamp_ntz`, such as `retype("timestamp_ntz", time_unit="millis")`. It accepts `millis`, `micros`, or `nanos`, and defaults to `micros`.
-- `of` for the item type of an `array`, and `key` and `value` for the key and value types of a `map`. All three accept the same type names as `retype()` and default to `string`.
+- `time_unit` for a `time`, `timestamp`, or `timestamp_ntz`, such as `to_type("timestamp_ntz", time_unit="millis")`. It accepts `millis`, `micros`, or `nanos`, and defaults to `micros`.
+- `of` for the item type of an `array`, and `key` and `value` for the key and value types of a `map`. All three accept the same type names as `to_type()` and default to `string`.
 
-An unknown type name raises `SchemaError`, and so does an argument with an invalid value, such as `retype("decimal", precision=0)` or `retype("fixed")`. In both cases the property stays unchanged. An argument that does not apply to the type raises `TypeError`, such as `retype("int32", length=5)`.
+An unknown type name raises `SchemaError`, and so does an argument with an invalid value, such as `to_type("decimal", precision=0)` or `to_type("fixed")`. In both cases the property stays unchanged. An argument that does not apply to the type raises `TypeError`, such as `to_type("int32", length=5)`.
 
-Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, or `to_array(of)`. `retype()` calls these methods.
+Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, or `to_array(of)`. `to_type()` calls these methods.
 
 ## Evolve a Schema and Copy Its Documentation
 
