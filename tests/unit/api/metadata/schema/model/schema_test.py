@@ -111,7 +111,6 @@ def test_add_should_raise_schema_error_when_parent_cannot_hold_properties():
         (Schema.timestamp, "timestamp"),
         (Schema.time, "time"),
         (Schema.object, "object"),
-        (Schema.vector, "vector"),
     ],
 )
 def test_builder_should_add_property_of_its_type(builder, expected):
@@ -360,6 +359,68 @@ def test_fixed_should_add_binary_string_of_given_size():
         ],
     }
     assert actual == expected
+
+
+def test_vector_should_add_vector_of_given_element_type_with_dimensions():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act
+    schema.vector("embedding", of="bfloat16", dimensions=768)
+
+    # Assert
+    actual = schema["embedding"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "bfloat16", "dimensions": 768},
+    }
+    assert actual == expected
+
+
+def test_vector_should_add_vector_of_float32_when_element_type_is_not_given():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act
+    schema.vector("embedding", dimensions=768)
+
+    # Assert
+    actual = schema["embedding"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "float32", "dimensions": 768},
+    }
+    assert actual == expected
+
+
+def test_vector_should_raise_schema_error_when_element_type_is_unknown():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        schema.vector("embedding", of="float8", dimensions=768)
+
+
+def test_vector_should_raise_schema_error_when_dimensions_are_not_given():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        schema.vector("embedding", of="bfloat16")
+
+
+@pytest.mark.parametrize("dimensions", [0, -1])
+def test_vector_should_raise_schema_error_when_dimensions_are_below_one(dimensions):
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        schema.vector("embedding", dimensions=dimensions)
 
 
 def test_shortcut_should_set_attributes():
@@ -1548,6 +1609,23 @@ def test_model_dump_should_conform_to_odcs_schema_object():
         .array("tags", of="string")
         .map("scores", value="integer")
     )
+
+    # Act
+    result = schema.model_dump(mode="json", exclude_unset=True)
+
+    # Assert
+    actual = [error.message for error in validator.iter_errors(result)]
+    expected = []
+    assert actual == expected
+
+
+def test_model_dump_should_conform_to_odcs_schema_object_with_vector():
+    # Arrange
+    spec = json.loads(Path("tests/mocks/schemas/odcs-json-schema-v3.2.0.json").read_text())
+    validator = jsonschema.Draft201909Validator(
+        {"$ref": "#/$defs/SchemaObject", "$defs": spec["$defs"]}
+    )
+    schema = Schema(name="documents").vector("embedding", dimensions=768)
 
     # Act
     result = schema.model_dump(mode="json", exclude_unset=True)

@@ -317,6 +317,34 @@ A `decimal` without `scale` has no digits after the point. A `varchar` without `
 
 A `char` always holds one character. `char` still accepts another `length` and emits a `DeprecationWarning`, but that argument goes away in the next major version. For longer text, use `string` or `varchar` instead.
 
+A `vector` takes its element type in `of`, which accepts `bfloat16`, `binary`, `float16`, `float32`, `float64`, `int8`, or `uint8`. Without `of`, the element type is `float32`, the ODCS default. The `elementType` option is always written, so the schema states the element type even when `of` is left out.
+
+`dimensions` sets the number of elements in the vector. ODCS requires it, so every vector needs `dimensions` of at least 1. A missing or invalid `dimensions`, or an unknown `of`, raises `SchemaError`:
+
+```python
+schema = (
+    Schema(name="documents")
+    .vector("embedding", of="bfloat16", dimensions=1536)
+    .vector("title_embedding", dimensions=768)
+)
+print(schema.to_yaml())
+```
+
+```yaml
+name: documents
+properties:
+- name: embedding
+  logicalType: vector
+  logicalTypeOptions:
+    dimensions: 1536
+    elementType: bfloat16
+- name: title_embedding
+  logicalType: vector
+  logicalTypeOptions:
+    dimensions: 768
+    elementType: float32
+```
+
 The plain builders already have defaults. Spark and Avro conversions treat an `integer` as 64-bit, a `number` as a 64-bit float, and `time` and `timestamp` in microseconds, and a timestamp carries its timezone. `int64`, `float64`, `time_micros`, and `timestamp_micros` write those defaults into the schema explicitly.
 
 Shortcuts accept the same keyword attributes as the other builders. Options passed in `logicalTypeOptions` are kept next to the ones the shortcut adds. If both set the same option, the shortcut's value wins.
@@ -369,7 +397,7 @@ properties:
 
 The new logical type replaces everything that belonged to the old one: the physical type, the type options, attributes such as `precision` or `timeUnit`, nested properties, the default value, and custom properties that carry a vendor, such as Avro's `avro.java.string`. That is why `total` lost its `f32` format. Documentation and constraints such as `required` stay, as `id` shows. The type name and namespace (`typeName` and `namespace`) stay too, and so do custom properties without a vendor.
 
-Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. An `object` starts with no nested properties.
+Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. A `vector` gets the `float32` element type, but it still needs `dimensions`. An `object` starts with no nested properties.
 
 Some types take keyword arguments:
 
@@ -378,10 +406,11 @@ Some types take keyword arguments:
 - `size` for a `fixed`, at least 1. It has no default, so a `fixed` always needs it.
 - `time_unit` for a `time`, `timestamp`, or `timestamp_ntz`, such as `to_type("timestamp_ntz", time_unit="millis")`. It accepts `millis`, `micros`, or `nanos`, and defaults to `micros`.
 - `of` for the item type of an `array`, and `key` and `value` for the key and value types of a `map`. All three accept the same type names as `to_type()` and default to `string`.
+- `of` and `dimensions` for a `vector`, such as `to_type("vector", of="float16", dimensions=768)`. They accept the same values as the `vector` builder. `of` defaults to `float32`. `dimensions` has no default, so a `vector` always needs it.
 
 An unknown type name raises `SchemaError`, and so does an argument with an invalid value, such as `to_type("decimal", precision=0)` or `to_type("fixed")`. In both cases the property stays unchanged. An argument that does not apply to the type raises `TypeError`, such as `to_type("int32", length=5)`.
 
-Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, or `to_array(of)`. `to_type()` calls these methods.
+Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, `to_array(of)`, or `to_vector(of, dimensions)`. `to_type()` calls these methods.
 
 ## Evolve a Schema and Copy Its Documentation
 
