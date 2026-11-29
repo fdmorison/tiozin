@@ -273,6 +273,7 @@ Some types need a logical type plus an option or attribute, such as a 32-bit int
 | `time_millis`, `time_micros`, `time_nanos` | `time` with `timeUnit` set to `millis`, `micros`, or `nanos` |
 | `timestamp_millis`, `timestamp_micros`, `timestamp_nanos` | `timestamp` with `timeUnit` set to `millis`, `micros`, or `nanos` |
 | `timestamp_ntz` | `timestamp` with the `timezone` option set to `false` |
+| `vector_of_bfloat16`, `vector_of_binary`, `vector_of_float16`, `vector_of_float32`, `vector_of_float64`, `vector_of_int8`, `vector_of_uint8` | `vector` with the `elementType` option `bfloat16`, `binary`, `float16`, `float32`, `float64`, `int8`, or `uint8` |
 
 Options such as `format` land in `logicalTypeOptions`, and attributes such as `precision` land in `customProperties`:
 
@@ -316,6 +317,34 @@ properties:
 A `decimal` without `scale` has no digits after the point. A `varchar` without `length` is a plain `string` with no length limit.
 
 A `char` always holds one character. `char` still accepts another `length` and emits a `DeprecationWarning`, but that argument goes away in the next major version. For longer text, use `string` or `varchar` instead.
+
+A `vector` takes the type of its elements in `of` and the number of elements in `dimensions`, which must be at least 1. The `vector_of_<type>` shortcuts take `dimensions` too:
+
+```python
+schema = (
+    Schema(name="documents")
+    .vector("embedding", of="bfloat16", dimensions=1536)
+    .vector_of_int8("quantized", dimensions=1536)
+)
+print(schema.to_yaml())
+```
+
+```yaml
+name: documents
+properties:
+- name: embedding
+  logicalType: vector
+  logicalTypeOptions:
+    dimensions: 1536
+    elementType: bfloat16
+- name: quantized
+  logicalType: vector
+  logicalTypeOptions:
+    dimensions: 1536
+    elementType: int8
+```
+
+A `vector` without `of` writes no element type, and ODCS reads it as `float32`. A `vector` without `dimensions` has no fixed length.
 
 The plain builders already have defaults. Spark and Avro conversions treat an `integer` as 64-bit, a `number` as a 64-bit float, and `time` and `timestamp` in microseconds, and a timestamp carries its timezone. `int64`, `float64`, `time_micros`, and `timestamp_micros` write those defaults into the schema explicitly.
 
@@ -369,7 +398,7 @@ properties:
 
 The new logical type replaces everything that belonged to the old one: the physical type, the type options, attributes such as `precision` or `timeUnit`, nested properties, the default value, and custom properties that carry a vendor, such as Avro's `avro.java.string`. That is why `total` lost its `f32` format. Documentation and constraints such as `required` stay, as `id` shows. The type name and namespace (`typeName` and `namespace`) stay too, and so do custom properties without a vendor.
 
-Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. An `object` starts with no nested properties.
+Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. An `object` starts with no nested properties. A `vector` writes no options, so its element type is the ODCS default, `float32`.
 
 Some types take keyword arguments:
 
@@ -378,10 +407,11 @@ Some types take keyword arguments:
 - `size` for a `fixed`, at least 1. It has no default, so a `fixed` always needs it.
 - `time_unit` for a `time`, `timestamp`, or `timestamp_ntz`, such as `to_type("timestamp_ntz", time_unit="millis")`. It accepts `millis`, `micros`, or `nanos`, and defaults to `micros`.
 - `of` for the item type of an `array`, and `key` and `value` for the key and value types of a `map`. All three accept the same type names as `to_type()` and default to `string`.
+- `of` for the element type of a `vector`, one of `bfloat16`, `binary`, `float16`, `float32`, `float64`, `int8`, or `uint8`, and `dimensions` for its number of elements, at least 1. A `vector_of_<type>` name already sets the element type, so it takes only `dimensions`, such as `to_type("vector_of_float32", dimensions=1536)`.
 
 An unknown type name raises `SchemaError`, and so does an argument with an invalid value, such as `to_type("decimal", precision=0)` or `to_type("fixed")`. In both cases the property stays unchanged. An argument that does not apply to the type raises `TypeError`, such as `to_type("int32", length=5)`.
 
-Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, or `to_array(of)`. `to_type()` calls these methods.
+Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, `to_array(of)`, `to_vector(of, dimensions)`, or `to_vector_of_int8(dimensions)`. `to_type()` calls these methods.
 
 ## Evolve a Schema and Copy Its Documentation
 
