@@ -226,6 +226,13 @@ class TiozinLogicalType(StrEnum):
     CHAR = "char"
     BINARY = "binary"
     FIXED = "fixed"
+    VECTOR_OF_BFLOAT16 = f"vector_of_{VectorElementType.BFLOAT16}"
+    VECTOR_OF_BINARY = f"vector_of_{VectorElementType.BINARY}"
+    VECTOR_OF_FLOAT16 = f"vector_of_{VectorElementType.FLOAT16}"
+    VECTOR_OF_FLOAT32 = f"vector_of_{VectorElementType.FLOAT32}"
+    VECTOR_OF_FLOAT64 = f"vector_of_{VectorElementType.FLOAT64}"
+    VECTOR_OF_INT8 = f"vector_of_{VectorElementType.INT8}"
+    VECTOR_OF_UINT8 = f"vector_of_{VectorElementType.UINT8}"
 
 
 TypeName: TypeAlias = LogicalType | TiozinLogicalType | str

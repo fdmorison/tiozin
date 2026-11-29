@@ -24,6 +24,7 @@ from .enums import (
     NumberFormat,
     TiozinLogicalType,
     TiozinTimeUnit,
+    VectorElementType,
 )
 from .map import Map
 from .path import PropertyPath
@@ -499,8 +500,68 @@ class Schema(Element):
     def fixed(self, path: str | Iterable[str], size: int, **attributes) -> Schema:
         return self.binary(path, typeSize=size, **attributes)
 
-    def vector(self, path: str | Iterable[str], **attributes) -> Schema:
+    def vector(
+        self,
+        path: str | Iterable[str],
+        of: VectorElementType | str = None,
+        dimensions: int = None,
+        **attributes,
+    ) -> Schema:
+        """
+        Adds a vector whose elements have the `of` type, float32 by default,
+        and `dimensions` elements.
+
+        Examples:
+
+            ```python
+            schema.vector("embedding", of="bfloat16", dimensions=1536)
+            schema.vector_of_bfloat16("embedding", dimensions=1536)
+            ```
+        """
+        given = {"elementType": of, "dimensions": dimensions}
+        options = with_options(
+            attributes,
+            **{name: option for name, option in given.items() if option is not None},
+        )
+        if options:
+            attributes["logicalTypeOptions"] = options
+
         return self.add(path, LogicalType.VECTOR, **attributes)
+
+    def vector_of_bfloat16(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.BFLOAT16, dimensions, **attributes)
+
+    def vector_of_binary(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.BINARY, dimensions, **attributes)
+
+    def vector_of_float16(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.FLOAT16, dimensions, **attributes)
+
+    def vector_of_float32(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.FLOAT32, dimensions, **attributes)
+
+    def vector_of_float64(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.FLOAT64, dimensions, **attributes)
+
+    def vector_of_int8(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.INT8, dimensions, **attributes)
+
+    def vector_of_uint8(
+        self, path: str | Iterable[str], dimensions: int = None, **attributes
+    ) -> Schema:
+        return self.vector(path, VectorElementType.UINT8, dimensions, **attributes)
 
     def object(self, path: str | Iterable[str], **attributes) -> Schema:
         return self.add(path, LogicalType.OBJECT, **attributes)

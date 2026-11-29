@@ -192,6 +192,34 @@ def test_builder_should_add_property_of_its_type(builder, expected):
             Schema.binary,
             {"logicalType": "string", "customProperties": [{"property": "binary", "value": True}]},
         ),
+        (
+            Schema.vector_of_bfloat16,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "bfloat16"}},
+        ),
+        (
+            Schema.vector_of_binary,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "binary"}},
+        ),
+        (
+            Schema.vector_of_float16,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "float16"}},
+        ),
+        (
+            Schema.vector_of_float32,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "float32"}},
+        ),
+        (
+            Schema.vector_of_float64,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "float64"}},
+        ),
+        (
+            Schema.vector_of_int8,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "int8"}},
+        ),
+        (
+            Schema.vector_of_uint8,
+            {"logicalType": "vector", "logicalTypeOptions": {"elementType": "uint8"}},
+        ),
     ],
 )
 def test_shortcut_should_add_property_of_its_type(shortcut, expected):
@@ -358,6 +386,73 @@ def test_fixed_should_add_binary_string_of_given_size():
             {"property": "binary", "value": True},
             {"property": "typeSize", "value": 16},
         ],
+    }
+    assert actual == expected
+
+
+def test_vector_should_add_vector_of_given_element_type():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act
+    schema.vector("embedding", of="bfloat16")
+
+    # Assert
+    actual = schema["embedding"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "bfloat16"},
+    }
+    assert actual == expected
+
+
+def test_vector_should_add_vector_of_given_dimensions():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act
+    schema.vector("embedding", dimensions=3)
+
+    # Assert
+    actual = schema["embedding"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"dimensions": 3},
+    }
+    assert actual == expected
+
+
+def test_vector_should_add_vector_without_options_when_none_are_given():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act
+    schema.vector("embedding")
+
+    # Assert
+    actual = schema["embedding"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+    }
+    assert actual == expected
+
+
+def test_vector_of_float32_should_add_vector_of_given_dimensions():
+    # Arrange
+    schema = Schema(name="documents")
+
+    # Act
+    schema.vector_of_float32("embedding", dimensions=3)
+
+    # Assert
+    actual = schema["embedding"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "float32", "dimensions": 3},
     }
     assert actual == expected
 
