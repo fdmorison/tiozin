@@ -334,7 +334,7 @@ Every operation in this section changes the schema in place and returns it. Call
 
 ### Force the Logical Type of a Property
 
-`retype()` gives a property that already exists a new logical type, without checking whether the old one is compatible. It accepts any logical type or any shortcut name from the table above, changes the property in place, and returns the property:
+`retype()` gives a property that already exists a new logical type, without checking whether the old one is compatible. It accepts any logical type, any shortcut name from the table above, or one of the integer types described below. It changes the property in place and returns the property:
 
 ```python
 schema = (
@@ -369,6 +369,8 @@ properties:
 The new logical type replaces everything that belonged to the old one: the physical type, the type options, attributes such as `precision` or `timeUnit`, nested properties, the default value, and custom properties that carry a vendor, such as Avro's `avro.java.string`. That is why `total` lost its `f32` format. Documentation and constraints such as `required` stay, as `id` shows. The type name and namespace (`typeName` and `namespace`) stay too, and so do custom properties without a vendor.
 
 Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. An `object` starts with no nested properties.
+
+A few integer types have no builder but work with `retype()`. `int128` sets `integer` with the `i128` format. `uint8`, `uint16`, `uint32`, `uint64`, and `uint128` set `integer` with the unsigned formats `u8`, `u16`, `u32`, `u64`, and `u128`.
 
 Some types take keyword arguments:
 

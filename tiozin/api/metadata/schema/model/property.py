@@ -591,6 +591,48 @@ class Property(Element):
         self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT64)
         return self
 
+    def to_int128(self) -> Self:
+        """Forces the logical type to a 128-bit integer."""
+        self._clear_type()
+        self.logicalType = LogicalType.INTEGER
+        self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.INT128)
+        return self
+
+    def to_uint8(self) -> Self:
+        """Forces the logical type to an 8-bit unsigned integer."""
+        self._clear_type()
+        self.logicalType = LogicalType.INTEGER
+        self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT8)
+        return self
+
+    def to_uint16(self) -> Self:
+        """Forces the logical type to a 16-bit unsigned integer."""
+        self._clear_type()
+        self.logicalType = LogicalType.INTEGER
+        self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT16)
+        return self
+
+    def to_uint32(self) -> Self:
+        """Forces the logical type to a 32-bit unsigned integer."""
+        self._clear_type()
+        self.logicalType = LogicalType.INTEGER
+        self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT32)
+        return self
+
+    def to_uint64(self) -> Self:
+        """Forces the logical type to a 64-bit unsigned integer."""
+        self._clear_type()
+        self.logicalType = LogicalType.INTEGER
+        self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT64)
+        return self
+
+    def to_uint128(self) -> Self:
+        """Forces the logical type to a 128-bit unsigned integer."""
+        self._clear_type()
+        self.logicalType = LogicalType.INTEGER
+        self.logicalTypeOptions = IntegerOptions(format=IntegerFormat.UINT128)
+        return self
+
     def to_number(self, precision: int = None, scale: int = None) -> Self:
         """
         Forces the logical type to a 64-bit float, or to a decimal when

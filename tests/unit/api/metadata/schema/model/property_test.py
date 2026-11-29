@@ -823,6 +823,108 @@ def test_to_integer_should_write_i64_format():
     assert actual == expected
 
 
+def test_to_int128_should_write_i128_format():
+    # Arrange
+    prop = Property(name="age", logicalType="string")
+
+    # Act
+    result = prop.to_int128()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "age",
+        "logicalType": "integer",
+        "logicalTypeOptions": {"format": "i128"},
+    }
+    assert actual == expected
+
+
+def test_to_uint8_should_write_u8_format():
+    # Arrange
+    prop = Property(name="age", logicalType="string")
+
+    # Act
+    result = prop.to_uint8()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "age",
+        "logicalType": "integer",
+        "logicalTypeOptions": {"format": "u8"},
+    }
+    assert actual == expected
+
+
+def test_to_uint16_should_write_u16_format():
+    # Arrange
+    prop = Property(name="age", logicalType="string")
+
+    # Act
+    result = prop.to_uint16()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "age",
+        "logicalType": "integer",
+        "logicalTypeOptions": {"format": "u16"},
+    }
+    assert actual == expected
+
+
+def test_to_uint32_should_write_u32_format():
+    # Arrange
+    prop = Property(name="age", logicalType="string")
+
+    # Act
+    result = prop.to_uint32()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "age",
+        "logicalType": "integer",
+        "logicalTypeOptions": {"format": "u32"},
+    }
+    assert actual == expected
+
+
+def test_to_uint64_should_write_u64_format():
+    # Arrange
+    prop = Property(name="age", logicalType="string")
+
+    # Act
+    result = prop.to_uint64()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "age",
+        "logicalType": "integer",
+        "logicalTypeOptions": {"format": "u64"},
+    }
+    assert actual == expected
+
+
+def test_to_uint128_should_write_u128_format():
+    # Arrange
+    prop = Property(name="age", logicalType="string")
+
+    # Act
+    result = prop.to_uint128()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "age",
+        "logicalType": "integer",
+        "logicalTypeOptions": {"format": "u128"},
+    }
+    assert actual == expected
+
+
 def test_to_number_should_write_f64_format():
     # Arrange
     prop = Property(name="score", logicalType="string")
@@ -1040,19 +1142,31 @@ def test_to_map_should_retype_values_to_given_type():
     assert actual == expected
 
 
-def test_retype_should_accept_tiozin_logical_type():
+@pytest.mark.parametrize(
+    "type_name, format",
+    [
+        ("int32", "i32"),
+        ("int128", "i128"),
+        ("uint8", "u8"),
+        ("uint16", "u16"),
+        ("uint32", "u32"),
+        ("uint64", "u64"),
+        ("uint128", "u128"),
+    ],
+)
+def test_retype_should_accept_tiozin_logical_type(type_name, format):
     # Arrange
     prop = Property(name="age", logicalType="string")
 
     # Act
-    result = prop.retype("int32")
+    result = prop.retype(type_name)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
     expected = {
         "name": "age",
         "logicalType": "integer",
-        "logicalTypeOptions": {"format": "i32"},
+        "logicalTypeOptions": {"format": format},
     }
     assert actual == expected
 
