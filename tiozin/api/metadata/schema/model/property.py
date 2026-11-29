@@ -22,6 +22,7 @@ from .enums import (
     TiozinTimeUnit,
     TypeField,
     TypeName,
+    VectorElementType,
 )
 from .map import Map
 from .options import (
@@ -436,6 +437,7 @@ class Property(Element):
         of: TypeName = None,
         key: TypeName = None,
         value: TypeName = None,
+        dimensions: int = None,
     ) -> Self:
         """
         Sets the logical type of this property, without checking
@@ -456,11 +458,13 @@ class Property(Element):
             time_unit:
                 Unit of a time or a timestamp.
             of:
-                Type of the items of an array.
+                Type of the items of an array, or of the elements of a vector.
             key:
                 Type of the keys of a map.
             value:
                 Type of the values of a map.
+            dimensions:
+                Number of elements of a vector.
 
         Raises:
             SchemaError:
@@ -494,6 +498,7 @@ class Property(Element):
             "of": of,
             "key": key,
             "value": value,
+            "dimensions": dimensions,
         }
 
         return method(**{name: arg for name, arg in arguments.items() if arg is not None})
@@ -797,10 +802,35 @@ class Property(Element):
         )
         return self
 
-    def to_vector(self) -> Self:
-        """Sets the logical type to a vector."""
+    def to_vector(
+        self,
+        of: VectorElementType | str = None,
+        dimensions: int = None,
+    ) -> Self:
+        """
+        Sets the logical type to a vector of `dimensions` elements of the `of`
+        type, float32 by default. The dimensions are required.
+        """
+        SchemaError.raise_if_not_in(
+            of,
+            list(VectorElementType),
+            allow_none=True,
+        ).raise_if(
+            dimensions is None,
+            "A vector requires dimensions",
+        ).raise_if(
+            dimensions < 1,
+            "A vector requires dimensions of at least 1",
+        )
+
         self._clear_type()
         self.logicalType = LogicalType.VECTOR
+
+        self.logicalTypeOptions = VectorOptions(
+            elementType=default(of, VectorElementType.FLOAT32),
+            dimensions=dimensions,
+        )
+
         return self
 
     def _clear_type(self) -> None:

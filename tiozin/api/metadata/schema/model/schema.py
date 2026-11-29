@@ -24,6 +24,7 @@ from .enums import (
     NumberFormat,
     TiozinLogicalType,
     TiozinTimeUnit,
+    VectorElementType,
 )
 from .map import Map
 from .path import PropertyPath
@@ -499,8 +500,29 @@ class Schema(Element):
     def fixed(self, path: str | Iterable[str], size: int, **attributes) -> Schema:
         return self.binary(path, typeSize=size, **attributes)
 
-    def vector(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.VECTOR, **attributes)
+    def vector(
+        self,
+        path: str | Iterable[str],
+        of: VectorElementType | str = None,
+        dimensions: int = None,
+        **attributes,
+    ) -> Schema:
+        """
+        Adds a vector of `dimensions` elements of the `of` type, float32 by
+        default. The dimensions are required.
+
+        Examples:
+
+            ```python
+            schema.vector("embedding", of="bfloat16", dimensions=1536)
+            ```
+        """
+        vector = Property().to_vector(of, dimensions)
+        options = with_options(
+            attributes,
+            **vector.logicalTypeOptions.model_dump(exclude_unset=True),
+        )
+        return self.add(path, LogicalType.VECTOR, logicalTypeOptions=options, **attributes)
 
     def object(self, path: str | Iterable[str], **attributes) -> Schema:
         return self.add(path, LogicalType.OBJECT, **attributes)

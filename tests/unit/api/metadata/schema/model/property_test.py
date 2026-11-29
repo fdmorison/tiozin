@@ -1142,6 +1142,68 @@ def test_to_map_should_set_values_to_given_type():
     assert actual == expected
 
 
+def test_to_vector_should_write_element_type_with_dimensions():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act
+    result = prop.to_vector(of="bfloat16", dimensions=1536)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "bfloat16", "dimensions": 1536},
+    }
+    assert actual == expected
+
+
+def test_to_vector_should_write_float32_element_type_when_none_is_given():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act
+    result = prop.to_vector(dimensions=1536)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "float32", "dimensions": 1536},
+    }
+    assert actual == expected
+
+
+def test_to_vector_should_raise_schema_error_when_element_type_is_unknown():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        prop.to_vector(of="float8", dimensions=1536)
+
+
+def test_to_vector_should_raise_schema_error_when_dimensions_are_not_given():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        prop.to_vector(of="bfloat16")
+
+
+@pytest.mark.parametrize("dimensions", [0, -1])
+def test_to_vector_should_raise_schema_error_when_dimensions_are_below_one(dimensions):
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        prop.to_vector(dimensions=dimensions)
+
+
 @pytest.mark.parametrize(
     "type_name, format",
     [
@@ -1316,6 +1378,40 @@ def test_to_type_should_pass_time_unit_to_time():
     assert actual == expected
 
 
+def test_to_type_should_pass_element_type_to_vector():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act
+    result = prop.to_type("vector", of="bfloat16", dimensions=3)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "bfloat16", "dimensions": 3},
+    }
+    assert actual == expected
+
+
+def test_to_type_should_pass_dimensions_to_vector():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act
+    result = prop.to_type("vector", dimensions=3)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "embedding",
+        "logicalType": "vector",
+        "logicalTypeOptions": {"elementType": "float32", "dimensions": 3},
+    }
+    assert actual == expected
+
+
 def test_to_type_should_raise_schema_error_when_type_is_unknown():
     # Arrange
     prop = Property(name="age", logicalType="integer")
@@ -1332,6 +1428,15 @@ def test_to_type_should_raise_schema_error_when_fixed_has_no_size():
     # Act / Assert
     with pytest.raises(SchemaError):
         prop.to_type("fixed")
+
+
+def test_to_type_should_raise_schema_error_when_vector_has_no_dimensions():
+    # Arrange
+    prop = Property(name="embedding", logicalType="string")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        prop.to_type("vector")
 
 
 def test_to_type_should_raise_type_error_when_argument_does_not_apply():
@@ -1375,6 +1480,8 @@ def test_to_type_should_raise_schema_error_when_precision_is_zero():
         ("time", {"time_unit": "bad"}),
         ("timestamp", {"time_unit": "bad"}),
         ("timestamp_ntz", {"time_unit": "bad"}),
+        ("vector", {"of": "bad", "dimensions": 3}),
+        ("vector", {"dimensions": 0}),
     ],
 )
 def test_to_type_should_raise_schema_error_when_argument_is_invalid(type, arguments):
@@ -1390,6 +1497,7 @@ def test_to_type_should_raise_schema_error_when_argument_is_invalid(type, argume
     "type, arguments",
     [
         ("fixed", {}),
+        ("vector", {}),
         ("decimal", {"precision": 0}),
         ("number", {"precision": 0}),
         ("decimal", {"scale": -1}),
@@ -1402,6 +1510,8 @@ def test_to_type_should_raise_schema_error_when_argument_is_invalid(type, argume
         ("time", {"time_unit": "bad"}),
         ("timestamp", {"time_unit": "bad"}),
         ("timestamp_ntz", {"time_unit": "bad"}),
+        ("vector", {"of": "bad", "dimensions": 3}),
+        ("vector", {"dimensions": 0}),
     ],
 )
 def test_to_type_should_leave_property_unchanged_when_argument_is_invalid(type, arguments):
