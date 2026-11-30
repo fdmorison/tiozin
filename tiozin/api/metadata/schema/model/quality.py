@@ -56,7 +56,7 @@ class Quality(Model):
 
         Quality(type="text", description="Every order belongs to a known customer.")
 
-        Property(name="email", quality=[Quality(metric="duplicateValues", mustBe=0)])
+        SchemaProperty(name="email", quality=[Quality(metric="duplicateValues", mustBe=0)])
         ```
     """
 

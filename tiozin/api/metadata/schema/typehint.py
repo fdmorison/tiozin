@@ -8,9 +8,9 @@ if TYPE_CHECKING:
         CustomProperty,
         EnumValue,
         LogicalTypeOptions,
-        Property,
         Quality,
         Relationship,
+        SchemaProperty,
         SemanticType,
         Synonym,
         TiozinTimeUnit,
@@ -64,7 +64,7 @@ class PropertyKwargs(BasePropertyKwargs, total=False):
     """
 
     # ODCS
-    properties: list[Property]
+    properties: list[SchemaProperty]
     logicalTypeOptions: LogicalTypeOptions | dict[str, Any]
 
     # Tiozin Custom Properties

@@ -7,7 +7,7 @@ from tiozin import config
 from tiozin.utils import default
 
 from ...exceptions import SchemaError
-from ...model import EnumValue, LogicalType, Map, Property, Schema, TiozinLogicalType
+from ...model import EnumValue, LogicalType, Map, Schema, SchemaProperty, TiozinLogicalType
 from ...utils import without_none
 from . import constants as const
 from .avro_type import AvroType
@@ -125,7 +125,7 @@ class AvroSchemaWriter:
 
         return reference_named_types(record)
 
-    def to_record(self, element: Schema | Property, name: str) -> dict[str, Any]:
+    def to_record(self, element: Schema | SchemaProperty, name: str) -> dict[str, Any]:
         """
         An Avro record of the given name, with one field per property of the
         schema or of the object property.
@@ -149,7 +149,7 @@ class AvroSchemaWriter:
             ],
         }
 
-    def to_field(self, property: Property, path: str) -> dict[str, Any]:
+    def to_field(self, property: SchemaProperty, path: str) -> dict[str, Any]:
         """
         Converts a property to an Avro record field.
 
@@ -163,10 +163,13 @@ class AvroSchemaWriter:
             ```python
             writer = AvroSchemaWriter()
 
-            writer.to_field(Property(name="id", logicalType="integer", required=True), "users.id")
+            writer.to_field(
+                SchemaProperty(name="id", logicalType="integer", required=True),
+                "users.id",
+            )
             # {"name": "id", "type": "long"}
 
-            writer.to_field(Property(name="email", logicalType="string"), "users.email")
+            writer.to_field(SchemaProperty(name="email", logicalType="string"), "users.email")
             # {"name": "email", "type": ["null", "string"], "default": None}
             ```
         """
@@ -212,7 +215,7 @@ class AvroSchemaWriter:
 
         return field
 
-    def to_nullable_type(self, property: Property, path: str) -> Any:
+    def to_nullable_type(self, property: SchemaProperty, path: str) -> Any:
         """
         The Avro type of a property, in a union with null when not required.
 
@@ -221,14 +224,17 @@ class AvroSchemaWriter:
             ```python
             writer = AvroSchemaWriter()
 
-            writer.to_nullable_type(Property(name="email", logicalType="string"), "users.email")
+            writer.to_nullable_type(
+                SchemaProperty(name="email", logicalType="string"),
+                "users.email",
+            )
             # ["null", "string"]
             ```
         """
         avro_type = self.with_type_attributes(self.to_avro_type(property, path), property)
         return avro_type if property.required else [const.NULL_TYPE, avro_type]
 
-    def with_type_attributes(self, avro_type: Any, property: Property) -> Any:
+    def with_type_attributes(self, avro_type: Any, property: SchemaProperty) -> Any:
         """
         The Avro type with the custom properties of the property whose vendor
         is "avro" as attributes. What defines the type wins over them.
@@ -237,7 +243,7 @@ class AvroSchemaWriter:
 
             ```python
             writer = AvroSchemaWriter()
-            property = Property(
+            property = SchemaProperty(
                 name="name",
                 customProperties=[
                     {"property": "avro.java.string", "value": "String", "vendor": "avro"}
@@ -258,7 +264,7 @@ class AvroSchemaWriter:
             case dict() as definition:
                 return {**type_attributes, **definition}
 
-    def to_avro_type(self, property: Property, path: str) -> Any:
+    def to_avro_type(self, property: SchemaProperty, path: str) -> Any:
         """
         The Avro type of a property. The path names a record, enum or fixed
         type that has no `typeName`.
@@ -270,11 +276,11 @@ class AvroSchemaWriter:
             ```python
             writer = AvroSchemaWriter()
 
-            created_at = Property(name="created_at", logicalType="timestamp")
+            created_at = SchemaProperty(name="created_at", logicalType="timestamp")
             writer.to_avro_type(created_at, "users.created_at")
             # {"type": "long", "logicalType": "timestamp-micros"}
 
-            price = Property(
+            price = SchemaProperty(
                 name="price",
                 logicalType="number",
                 customProperties=[
@@ -287,54 +293,54 @@ class AvroSchemaWriter:
             ```
         """
         match property:
-            case Property(enum=list()) if property.logicalType != LogicalType.STRING:
+            case SchemaProperty(enum=list()) if property.logicalType != LogicalType.STRING:
                 raise SchemaError(
                     f"Property `{property.name}` has enum values, but Avro enums only hold strings"
                 )
-            case Property(items=Property() as items):
+            case SchemaProperty(items=SchemaProperty() as items):
                 return {
                     "type": "array",
                     "items": self.to_nullable_type(items, f"{path}.items"),
                 }
-            case Property(map=Map(key=key)) if key is not None and (
+            case SchemaProperty(map=Map(key=key)) if key is not None and (
                 key.logicalType not in const.MAP_KEY_LOGICAL_TYPES
             ):
                 raise SchemaError(f"Map property `{property.name}` needs a string key for Avro")
-            case Property(map=Map(value=Property() as value)):
+            case SchemaProperty(map=Map(value=SchemaProperty() as value)):
                 return {
                     "type": "map",
                     "values": self.to_nullable_type(value, f"{path}.values"),
                 }
-            case Property(map=Map()):
+            case SchemaProperty(map=Map()):
                 raise SchemaError(f"Map property `{property.name}` needs a value definition")
-            case Property(properties=list()) | Property(logicalType=LogicalType.OBJECT):
+            case SchemaProperty(properties=list()) | SchemaProperty(logicalType=LogicalType.OBJECT):
                 return self.to_record(property, self.to_type_name(property, path))
-            case Property(logicalType=LogicalType.STRING, enum=list() as values):
+            case SchemaProperty(logicalType=LogicalType.STRING, enum=list() as values):
                 return self.to_enum(property, values, path)
-            case Property(logicalType=LogicalType.NUMBER, precision=int()):
+            case SchemaProperty(logicalType=LogicalType.NUMBER, precision=int()):
                 return self.to_decimal_type(property, path)
-            case Property(logicalType=LogicalType.STRING, binary=True):
+            case SchemaProperty(logicalType=LogicalType.STRING, binary=True):
                 return self.to_binary_type(property, path)
-            case Property(logicalType=LogicalType.TIMESTAMP | LogicalType.TIME):
+            case SchemaProperty(logicalType=LogicalType.TIMESTAMP | LogicalType.TIME):
                 return self.to_primitive_type(self.to_temporal_type_name(property))
-            case Property(logicalType=LogicalType.STRING) if (
+            case SchemaProperty(logicalType=LogicalType.STRING) if (
                 self.option_value(property, "format") == TiozinLogicalType.UUID
             ):
                 return self.to_primitive_type(const.UUID_LOGICAL_TYPE)
-            case Property(logicalType=LogicalType.INTEGER):
+            case SchemaProperty(logicalType=LogicalType.INTEGER):
                 return self.to_sized_type(
                     property, const.AVRO_INTEGER_BY_FORMAT, config.default_schema_integer_format
                 )
-            case Property(logicalType=LogicalType.NUMBER):
+            case SchemaProperty(logicalType=LogicalType.NUMBER):
                 return self.to_sized_type(
                     property, const.AVRO_NUMBER_BY_FORMAT, config.default_schema_number_format
                 )
-            case Property(logicalType=logical_type) if logical_type in const.LOGICAL_TO_AVRO:
+            case SchemaProperty(logicalType=logical_type) if logical_type in const.LOGICAL_TO_AVRO:
                 return self.to_primitive_type(const.LOGICAL_TO_AVRO[logical_type])
             case _:
                 raise SchemaError(f"Property `{property.name}` has no type Avro can represent")
 
-    def to_type_name(self, property: Property, path: str) -> str:
+    def to_type_name(self, property: SchemaProperty, path: str) -> str:
         """
         The name of the record, enum or fixed type of a property: its
         `typeName` custom property, or its path.
@@ -344,10 +350,13 @@ class AvroSchemaWriter:
             ```python
             writer = AvroSchemaWriter()
 
-            writer.to_type_name(Property(name="address", logicalType="object"), "users.address")
+            writer.to_type_name(
+                SchemaProperty(name="address", logicalType="object"),
+                "users.address",
+            )
             # 'users.address'
 
-            address = Property(
+            address = SchemaProperty(
                 name="address",
                 logicalType="object",
                 customProperties=[{"property": "typeName", "value": "Address"}],
@@ -359,7 +368,7 @@ class AvroSchemaWriter:
         return default(property.typeName, path)
 
     def to_named_type(
-        self, element: Schema | Property, type_name: str, name: str
+        self, element: Schema | SchemaProperty, type_name: str, name: str
     ) -> dict[str, Any]:
         """
         The start of an Avro record, enum or fixed type: its type, its name and
@@ -371,7 +380,7 @@ class AvroSchemaWriter:
 
             ```python
             writer = AvroSchemaWriter()
-            address = Property(
+            address = SchemaProperty(
                 name="address",
                 customProperties=[{"property": "namespace", "value": "com.acme"}],
             )
@@ -394,7 +403,9 @@ class AvroSchemaWriter:
             }
         )
 
-    def to_enum(self, property: Property, values: list[EnumValue], path: str) -> dict[str, Any]:
+    def to_enum(
+        self, property: SchemaProperty, values: list[EnumValue], path: str
+    ) -> dict[str, Any]:
         """
         An Avro enum with one symbol per enum value.
 
@@ -404,7 +415,7 @@ class AvroSchemaWriter:
 
             ```python
             writer = AvroSchemaWriter()
-            status = Property(
+            status = SchemaProperty(
                 name="status",
                 logicalType="string",
                 enum=[{"value": "ACTIVE"}, {"value": "BLOCKED"}],
@@ -426,7 +437,7 @@ class AvroSchemaWriter:
             "symbols": symbols,
         }
 
-    def to_decimal_type(self, property: Property, path: str) -> dict[str, Any]:
+    def to_decimal_type(self, property: SchemaProperty, path: str) -> dict[str, Any]:
         """
         The Avro decimal type for a number with a `precision` custom property,
         on a fixed type when it has a `typeSize`, otherwise on bytes.
@@ -448,7 +459,7 @@ class AvroSchemaWriter:
             ),
         }
 
-    def to_binary_type(self, property: Property, path: str) -> str | dict[str, Any]:
+    def to_binary_type(self, property: SchemaProperty, path: str) -> str | dict[str, Any]:
         """
         The Avro type of a binary string: a fixed type when it has a
         `typeSize`, otherwise bytes.
@@ -460,7 +471,7 @@ class AvroSchemaWriter:
 
     def to_sized_type(
         self,
-        property: Property,
+        property: SchemaProperty,
         types_by_format: dict[str, str],
         default_format: str,
     ) -> str:
@@ -479,7 +490,7 @@ class AvroSchemaWriter:
 
         return types_by_format[size_format]
 
-    def to_fixed_type(self, property: Property, path: str) -> dict[str, Any]:
+    def to_fixed_type(self, property: SchemaProperty, path: str) -> dict[str, Any]:
         """
         The Avro fixed type of a property, with the size of its `typeSize`.
         """
@@ -488,7 +499,7 @@ class AvroSchemaWriter:
             "size": property.typeSize,
         }
 
-    def to_temporal_type_name(self, property: Property) -> str:
+    def to_temporal_type_name(self, property: SchemaProperty) -> str:
         """
         The Avro logical type of a timestamp or a time, from its `timeUnit`
         custom property, micros by default, and, for a timestamp, from whether
@@ -522,7 +533,7 @@ class AvroSchemaWriter:
 
     def odcs_attributes(
         self,
-        property: Property,
+        property: SchemaProperty,
         avro_type: AvroType,
         tracks_nullability: bool = None,
     ) -> dict[str, Any]:
@@ -536,7 +547,7 @@ class AvroSchemaWriter:
 
             ```python
             writer = AvroSchemaWriter()
-            email = Property(name="email", logicalType="string", classification="pii")
+            email = SchemaProperty(name="email", logicalType="string", classification="pii")
 
             writer.odcs_attributes(email, AvroType(["null", "string"]))
             # {"classification": "pii"}
@@ -563,11 +574,11 @@ class AvroSchemaWriter:
         )
 
         match property:
-            case Property(items=Property() as items):
+            case SchemaProperty(items=SchemaProperty() as items):
                 nested_attributes = {
                     "items": self.odcs_attributes(items, value_type.items),
                 }
-            case Property(map=Map(key=key, value=Property() as value)):
+            case SchemaProperty(map=Map(key=key, value=SchemaProperty() as value)):
                 map_attributes = {
                     "key": None
                     if key is None
@@ -642,7 +653,7 @@ class AvroSchemaWriter:
     @classmethod
     def avro_attributes(
         cls,
-        element: Schema | Property,
+        element: Schema | SchemaProperty,
         vendor: str | None,
         reserved: set[str],
     ) -> dict[str, Any]:
@@ -653,7 +664,7 @@ class AvroSchemaWriter:
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="name",
                 customProperties=[
                     {"property": "avro.java.string", "value": "String", "vendor": "avro"}
@@ -823,7 +834,7 @@ class AvroSchemaWriter:
             return physical_type
 
     @staticmethod
-    def option_value(property: Property, name: str) -> Any:
+    def option_value(property: SchemaProperty, name: str) -> Any:
         """
         The value of the logical type option with the given name, or None when
         the option is not set.
@@ -836,7 +847,7 @@ class AvroSchemaWriter:
         return getattr(options, name)
 
     @staticmethod
-    def custom_value(element: Schema | Property, name: str) -> Any:
+    def custom_value(element: Schema | SchemaProperty, name: str) -> Any:
         """
         The value of the custom property with the given name and no vendor,
         or None.
@@ -844,7 +855,7 @@ class AvroSchemaWriter:
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="score",
                 customProperties=[{"property": "default", "value": 0}],
             )
@@ -863,14 +874,14 @@ class AvroSchemaWriter:
         )
 
     @staticmethod
-    def to_aliases(element: Schema | Property) -> dict[str, Any]:
+    def to_aliases(element: Schema | SchemaProperty) -> dict[str, Any]:
         """
         The synonyms whose source is "avro", as Avro aliases.
 
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="id",
                 synonyms=[{"synonym": "user_id", "source": "avro"}, {"synonym": "uid"}],
             )

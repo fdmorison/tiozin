@@ -7,7 +7,7 @@ from tiozin.api.loggable import Loggable
 from tiozin.utils import default
 
 from ...exceptions import SchemaError
-from ...model import CustomProperty, LogicalType, Map, Property, Schema
+from ...model import CustomProperty, LogicalType, Map, Schema, SchemaProperty
 from . import constants as const
 from .enums import SparkTimeType
 from .spark_type import SparkType
@@ -107,7 +107,7 @@ class SparkSchemaWriter(Loggable):
 
         return struct
 
-    def to_struct_field(self, property: Property) -> dict[str, Any]:
+    def to_struct_field(self, property: SchemaProperty) -> dict[str, Any]:
         """
         Converts a property to a Spark struct field.
 
@@ -115,7 +115,7 @@ class SparkSchemaWriter(Loggable):
 
             ```python
             SparkSchemaWriter().to_struct_field(
-                Property(
+                SchemaProperty(
                     name="email",
                     logicalType="string",
                     physicalType="string",
@@ -151,7 +151,7 @@ class SparkSchemaWriter(Loggable):
             },
         }
 
-    def to_spark_type(self, property: Property) -> SparkType:
+    def to_spark_type(self, property: SchemaProperty) -> SparkType:
         """
         The Spark type of a property.
 
@@ -162,11 +162,11 @@ class SparkSchemaWriter(Loggable):
             ```python
             writer = SparkSchemaWriter()
 
-            writer.to_spark_type(Property(name="id", logicalType="integer")).json_value
+            writer.to_spark_type(SchemaProperty(name="id", logicalType="integer")).json_value
             # "long"
 
             writer.to_spark_type(
-                Property(
+                SchemaProperty(
                     name="price",
                     logicalType="number",
                     customProperties=[
@@ -178,13 +178,13 @@ class SparkSchemaWriter(Loggable):
             # "decimal(10,2)"
 
             writer.to_spark_type(
-                Property(name="tags", logicalType="array", items={"logicalType": "string"})
+                SchemaProperty(name="tags", logicalType="array", items={"logicalType": "string"})
             ).json_value
             # {"type": "array", "elementType": "string", "containsNull": True}
             ```
         """
         match property:
-            case Property(items=Property() as items):
+            case SchemaProperty(items=SchemaProperty() as items):
                 return SparkType(
                     {
                         "type": "array",
@@ -192,7 +192,9 @@ class SparkSchemaWriter(Loggable):
                         "containsNull": not items.required,
                     }
                 )
-            case Property(map=Map(key=Property() as key, value=Property() as value)):
+            case SchemaProperty(
+                map=Map(key=SchemaProperty() as key, value=SchemaProperty() as value)
+            ):
                 return SparkType(
                     {
                         "type": "map",
@@ -201,11 +203,11 @@ class SparkSchemaWriter(Loggable):
                         "valueContainsNull": not value.required,
                     }
                 )
-            case Property(map=Map()):
+            case SchemaProperty(map=Map()):
                 raise SchemaError(
                     f"Map property `{property.name}` needs both a key and a value definition"
                 )
-            case Property(properties=list()) | Property(logicalType=LogicalType.OBJECT):
+            case SchemaProperty(properties=list()) | SchemaProperty(logicalType=LogicalType.OBJECT):
                 return SparkType(
                     {
                         "type": "struct",
@@ -214,22 +216,22 @@ class SparkSchemaWriter(Loggable):
                         ],
                     }
                 )
-            case Property(logicalType=LogicalType.NUMBER, precision=int() as precision):
+            case SchemaProperty(logicalType=LogicalType.NUMBER, precision=int() as precision):
                 scale = default(property.scale, const.DEFAULT_DECIMAL_SCALE)
                 return SparkType(f"decimal({precision},{scale})")
-            case Property(logicalType=LogicalType.STRING, binary=True):
+            case SchemaProperty(logicalType=LogicalType.STRING, binary=True):
                 return SparkType(const.SPARK_BINARY_TYPE)
-            case Property(logicalType=LogicalType.STRING) if isinstance(
+            case SchemaProperty(logicalType=LogicalType.STRING) if isinstance(
                 self.option_value(property, "maxLength"), int
             ):
                 return SparkType(self.to_string_type_name(property))
-            case Property(logicalType=LogicalType.TIME):
+            case SchemaProperty(logicalType=LogicalType.TIME):
                 return SparkType(self.to_time_type_name(property))
-            case Property(logicalType=LogicalType.TIMESTAMP) if (
+            case SchemaProperty(logicalType=LogicalType.TIMESTAMP) if (
                 self.option_value(property, "timezone") is False
             ):
                 return SparkType(const.SPARK_TIMESTAMP_WITHOUT_TIMEZONE)
-            case Property(logicalType=LogicalType.INTEGER):
+            case SchemaProperty(logicalType=LogicalType.INTEGER):
                 return SparkType(
                     self.to_sized_type_name(
                         property,
@@ -237,18 +239,18 @@ class SparkSchemaWriter(Loggable):
                         config.default_schema_integer_format,
                     )
                 )
-            case Property(logicalType=LogicalType.NUMBER):
+            case SchemaProperty(logicalType=LogicalType.NUMBER):
                 return SparkType(
                     self.to_sized_type_name(
                         property, const.SPARK_NUMBER_BY_FORMAT, config.default_schema_number_format
                     )
                 )
-            case Property(logicalType=logical_type) if logical_type in const.LOGICAL_TO_SPARK:
+            case SchemaProperty(logicalType=logical_type) if logical_type in const.LOGICAL_TO_SPARK:
                 return SparkType(const.LOGICAL_TO_SPARK[logical_type])
             case _:
                 raise SchemaError(f"Property `{property.name}` has no type Spark can represent")
 
-    def to_time_type_name(self, property: Property) -> str:
+    def to_time_type_name(self, property: SchemaProperty) -> str:
         """
         The Spark type of a time, chosen by `time_type`.
 
@@ -258,7 +260,7 @@ class SparkSchemaWriter(Loggable):
         Examples:
 
             ```python
-            time = Property(name="starts_at", logicalType="time")
+            time = SchemaProperty(name="starts_at", logicalType="time")
 
             SparkSchemaWriter().to_time_type_name(time)
             # "timestamp_ntz"
@@ -290,7 +292,7 @@ class SparkSchemaWriter(Loggable):
 
         return f"time({precision})"
 
-    def to_string_type_name(self, property: Property) -> str:
+    def to_string_type_name(self, property: SchemaProperty) -> str:
         """
         The Spark type of a string with a `maxLength` option: char when its
         `minLength` is the same, so every value has that length, otherwise
@@ -306,7 +308,7 @@ class SparkSchemaWriter(Loggable):
 
     def to_sized_type_name(
         self,
-        property: Property,
+        property: SchemaProperty,
         types_by_format: dict[str, str],
         default_format: str,
     ) -> str:
@@ -327,7 +329,7 @@ class SparkSchemaWriter(Loggable):
 
     def metadata_attributes(
         self,
-        property: Property,
+        property: SchemaProperty,
         spark_type: SparkType,
         tracks_nullability: bool = None,
     ) -> dict[str, Any]:
@@ -340,7 +342,7 @@ class SparkSchemaWriter(Loggable):
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="email",
                 logicalType="string",
                 physicalType="string",
@@ -407,7 +409,7 @@ class SparkSchemaWriter(Loggable):
 
         return metadata_attributes
 
-    def custom_metadata(self, property: Property, spark_type: SparkType) -> dict[str, Any]:
+    def custom_metadata(self, property: SchemaProperty, spark_type: SparkType) -> dict[str, Any]:
         """
         The custom properties as field metadata: one key each when all of them
         are plain, otherwise the whole list under `customProperties`. Those the
@@ -420,13 +422,13 @@ class SparkSchemaWriter(Loggable):
             writer = SparkSchemaWriter()
 
             writer.custom_metadata(
-                Property(name="id", customProperties=[{"property": "owner", "value": "crm"}]),
+                SchemaProperty(name="id", customProperties=[{"property": "owner", "value": "crm"}]),
                 SparkType("long"),
             )
             # {"owner": "crm"}
 
             writer.custom_metadata(
-                Property(
+                SchemaProperty(
                     name="id",
                     customProperties=[{"property": "owner", "value": "crm", "vendor": "acme"}],
                 ),
@@ -458,7 +460,7 @@ class SparkSchemaWriter(Loggable):
         }
 
     @staticmethod
-    def option_value(property: Property, name: str) -> Any:
+    def option_value(property: SchemaProperty, name: str) -> Any:
         """
         The value of the logical type option with the given name, or None when
         the option is not set.

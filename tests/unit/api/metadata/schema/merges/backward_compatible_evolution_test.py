@@ -1,8 +1,7 @@
 import pytest
 
-from tiozin import Schema
+from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.merges import BackwardCompatibleEvolution
-from tiozin.api.metadata.schema.model import Property
 from tiozin.exceptions import SchemaError
 
 
@@ -324,14 +323,14 @@ def test_merge_should_relax_descendants_of_new_object():
             Schema(
                 name="observed",
                 properties=[
-                    Property(
+                    SchemaProperty(
                         name="m",
                         logicalType="array",
-                        items=Property(
+                        items=SchemaProperty(
                             logicalType="array",
-                            items=Property(
+                            items=SchemaProperty(
                                 logicalType="object",
-                                properties=[Property(name="b", logicalType="string")],
+                                properties=[SchemaProperty(name="b", logicalType="string")],
                             ),
                         ),
                     ),

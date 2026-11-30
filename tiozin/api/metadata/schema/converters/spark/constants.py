@@ -2,19 +2,19 @@ from __future__ import annotations
 
 import re
 
-from ...model import IntegerFormat, LogicalType, NumberFormat, Property, TiozinTimeUnit
+from ...model import IntegerFormat, LogicalType, NumberFormat, SchemaProperty, TiozinTimeUnit
 from .enums import SparkTimeType
 
 COMMENT_KEY = "comment"
 CUSTOM_PROPERTIES_KEY = "customProperties"
 PROPERTY_ATTRIBUTE_KEYS = (
-    set(Property.model_fields)
+    set(SchemaProperty.model_fields)
     - {
         "name",
         "description",
         "properties",
     }
-    - set(Property.custom_fields)
+    - set(SchemaProperty.custom_fields)
 )
 
 SPARK_TO_LOGICAL = {

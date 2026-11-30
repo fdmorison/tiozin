@@ -1,8 +1,8 @@
 import pytest
 
-from tiozin import Schema
+from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.converters.avro import AvroSchemaWriter
-from tiozin.api.metadata.schema.model import Map, Property
+from tiozin.api.metadata.schema.model import Map
 from tiozin.exceptions import SchemaError
 
 
@@ -166,9 +166,11 @@ def test_write_should_ignore_physical_type_when_picking_avro_type(
 @pytest.mark.parametrize(
     "prop",
     [
-        Property(name="id", logicalType="integer", physicalType="bigint", required=True),
-        Property(name="id", logicalType="integer", physicalType="int", required=True),
-        Property(name="id", logicalType="integer", physicalType="decimal(10,0)", required=True),
+        SchemaProperty(name="id", logicalType="integer", physicalType="bigint", required=True),
+        SchemaProperty(name="id", logicalType="integer", physicalType="int", required=True),
+        SchemaProperty(
+            name="id", logicalType="integer", physicalType="decimal(10,0)", required=True
+        ),
     ],
     ids=["bigint", "int", "decimal"],
 )
@@ -304,11 +306,11 @@ def test_write_should_write_array_with_item_nullability(required, expected):
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="tags",
                 logicalType="array",
                 required=True,
-                items=Property(logicalType="string", required=required),
+                items=SchemaProperty(logicalType="string", required=required),
             )
         ],
     )
@@ -326,14 +328,14 @@ def test_write_should_name_array_item_record_by_full_path():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="friends",
                 logicalType="array",
                 required=True,
-                items=Property(
+                items=SchemaProperty(
                     logicalType="object",
                     required=True,
-                    properties=[Property(name="name", logicalType="string", required=True)],
+                    properties=[SchemaProperty(name="name", logicalType="string", required=True)],
                 ),
             )
         ],
@@ -360,13 +362,13 @@ def test_write_should_write_map_with_value_nullability():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="scores",
                 logicalType="map",
                 required=True,
                 map=Map(
-                    key=Property(logicalType="string"),
-                    value=Property(logicalType="integer", required=True),
+                    key=SchemaProperty(logicalType="string"),
+                    value=SchemaProperty(logicalType="integer", required=True),
                 ),
             )
         ],
@@ -453,44 +455,44 @@ def test_write_should_write_schema_attributes_avro_cannot_express_under_odcs():
     "prop, expected",
     [
         (
-            Property(
+            SchemaProperty(
                 name="tags",
                 logicalType="array",
                 required=True,
-                items=Property(logicalType="string", required=True, description="One tag"),
+                items=SchemaProperty(logicalType="string", required=True, description="One tag"),
             ),
             {"items": {"description": "One tag"}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="labels",
                 logicalType="map",
                 required=True,
                 map=Map(
-                    key=Property(logicalType="string", description="Label name"),
-                    value=Property(logicalType="string", required=True, classification="pii"),
+                    key=SchemaProperty(logicalType="string", description="Label name"),
+                    value=SchemaProperty(logicalType="string", required=True, classification="pii"),
                 ),
             ),
             {"map": {"key": {"description": "Label name"}, "value": {"classification": "pii"}}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="labels",
                 logicalType="map",
                 required=True,
                 map=Map(
-                    key=Property(logicalType="string", required=True),
-                    value=Property(logicalType="string", required=True),
+                    key=SchemaProperty(logicalType="string", required=True),
+                    value=SchemaProperty(logicalType="string", required=True),
                 ),
             ),
             {"map": {"key": {"required": True}}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="labels",
                 logicalType="map",
                 required=True,
-                map=Map(value=Property(logicalType="string", required=True)),
+                map=Map(value=SchemaProperty(logicalType="string", required=True)),
             ),
             {"map": {"key": None}},
         ),
@@ -624,7 +626,7 @@ def test_write_should_write_schema_custom_property_as_record_attribute():
     "prop, expected",
     [
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="string",
                 required=True,
@@ -635,7 +637,7 @@ def test_write_should_write_schema_custom_property_as_record_attribute():
             {"type": "string", "avro.java.string": "String"},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="string",
                 customProperties=[
@@ -645,11 +647,11 @@ def test_write_should_write_schema_custom_property_as_record_attribute():
             ["null", {"type": "string", "avro.java.string": "String"}],
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="array",
                 required=True,
-                items=Property(
+                items=SchemaProperty(
                     logicalType="string",
                     required=True,
                     customProperties=[
@@ -660,13 +662,13 @@ def test_write_should_write_schema_custom_property_as_record_attribute():
             {"type": "array", "items": {"type": "string", "avro.java.string": "String"}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="map",
                 required=True,
                 map=Map(
-                    key=Property(logicalType="string"),
-                    value=Property(
+                    key=SchemaProperty(logicalType="string"),
+                    value=SchemaProperty(
                         logicalType="string",
                         required=True,
                         customProperties=[
@@ -678,11 +680,11 @@ def test_write_should_write_schema_custom_property_as_record_attribute():
             {"type": "map", "values": {"type": "string", "avro.java.string": "String"}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="object",
                 required=True,
-                properties=[Property(name="city", logicalType="string", required=True)],
+                properties=[SchemaProperty(name="city", logicalType="string", required=True)],
                 customProperties=[
                     {"property": "connect.name", "value": "com.acme.Address", "vendor": "avro"}
                 ],
@@ -1001,11 +1003,11 @@ def test_write_should_write_schema_default_and_order_under_odcs():
     "prop, expected",
     [
         (
-            Property(
+            SchemaProperty(
                 name="tags",
                 logicalType="array",
                 required=True,
-                items=Property(
+                items=SchemaProperty(
                     logicalType="string",
                     customProperties=[
                         {"property": "default", "value": "none"},
@@ -1027,13 +1029,13 @@ def test_write_should_write_schema_default_and_order_under_odcs():
             },
         ),
         (
-            Property(
+            SchemaProperty(
                 name="labels",
                 logicalType="map",
                 required=True,
                 map=Map(
-                    key=Property(logicalType="string"),
-                    value=Property(
+                    key=SchemaProperty(logicalType="string"),
+                    value=SchemaProperty(
                         logicalType="string",
                         customProperties=[{"property": "default", "value": "none"}],
                     ),
@@ -1103,7 +1105,7 @@ def test_write_should_refer_to_repeated_type_by_name():
     "prop, expected",
     [
         (
-            Property(
+            SchemaProperty(
                 name="price",
                 logicalType="number",
                 physicalType="bytes",
@@ -1119,7 +1121,7 @@ def test_write_should_refer_to_repeated_type_by_name():
             },
         ),
         (
-            Property(
+            SchemaProperty(
                 name="price",
                 logicalType="number",
                 required=True,
@@ -1131,7 +1133,7 @@ def test_write_should_refer_to_repeated_type_by_name():
             },
         ),
         (
-            Property(
+            SchemaProperty(
                 name="price",
                 logicalType="number",
                 required=True,
@@ -1154,7 +1156,7 @@ def test_write_should_refer_to_repeated_type_by_name():
             },
         ),
         (
-            Property(
+            SchemaProperty(
                 name="price",
                 logicalType="number",
                 physicalType="fixed",
@@ -1185,11 +1187,11 @@ def test_write_should_write_decimal_from_precision_and_scale(prop, expected):
     "prop, expected",
     [
         (
-            Property(name="at", logicalType="timestamp", required=True),
+            SchemaProperty(name="at", logicalType="timestamp", required=True),
             {"type": "long", "logicalType": "timestamp-micros"},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="at",
                 logicalType="timestamp",
                 required=True,
@@ -1198,7 +1200,7 @@ def test_write_should_write_decimal_from_precision_and_scale(prop, expected):
             {"type": "long", "logicalType": "timestamp-millis"},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="at",
                 logicalType="timestamp",
                 required=True,
@@ -1207,7 +1209,7 @@ def test_write_should_write_decimal_from_precision_and_scale(prop, expected):
             {"type": "long", "logicalType": "local-timestamp-micros"},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="at",
                 logicalType="timestamp",
                 required=True,
@@ -1217,7 +1219,7 @@ def test_write_should_write_decimal_from_precision_and_scale(prop, expected):
             {"type": "long", "logicalType": "local-timestamp-nanos"},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="at",
                 logicalType="time",
                 required=True,
@@ -1226,7 +1228,7 @@ def test_write_should_write_decimal_from_precision_and_scale(prop, expected):
             {"type": "int", "logicalType": "time-millis"},
         ),
         (
-            Property(name="at", logicalType="timestamp", physicalType="long", required=True),
+            SchemaProperty(name="at", logicalType="timestamp", physicalType="long", required=True),
             {"type": "long", "logicalType": "timestamp-micros"},
         ),
     ],
@@ -1273,10 +1275,10 @@ def test_write_should_raise_schema_error_when_map_lacks_value():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="scores",
                 logicalType="map",
-                map=Map(key=Property(logicalType="string")),
+                map=Map(key=SchemaProperty(logicalType="string")),
             )
         ],
     )
@@ -1289,8 +1291,8 @@ def test_write_should_raise_schema_error_when_map_lacks_value():
 @pytest.mark.parametrize(
     "prop",
     [
-        Property(name="field"),
-        Property(name="field", logicalType="vector"),
+        SchemaProperty(name="field"),
+        SchemaProperty(name="field", logicalType="vector"),
     ],
 )
 def test_write_should_raise_schema_error_when_property_has_no_avro_type(prop):

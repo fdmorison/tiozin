@@ -18,7 +18,7 @@ class Element(Model):
     """
     What a schema and a property have in common.
 
-    Every attribute here works the same on a `Schema` and on a `Property`.
+    Every attribute here works the same on a `Schema` and on a `SchemaProperty`.
 
     Examples:
 
@@ -28,7 +28,7 @@ class Element(Model):
             description="People who signed up.",
             tags=["crm"],
         )
-        property = Property(
+        property = SchemaProperty(
             name="email",
             logicalType="string",
             businessName="Email address",

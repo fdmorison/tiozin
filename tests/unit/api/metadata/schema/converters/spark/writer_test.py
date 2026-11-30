@@ -3,9 +3,9 @@ from unittest.mock import MagicMock, call, patch
 import pytest
 import yaml
 
-from tiozin import Schema
+from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.converters.spark import SparkSchemaWriter, SparkTimeType
-from tiozin.api.metadata.schema.model import Map, Property
+from tiozin.api.metadata.schema.model import Map
 from tiozin.exceptions import SchemaError
 
 
@@ -111,15 +111,15 @@ def test_write_should_pick_spark_type_from_logical_type(logical_type, expected):
     "prop, expected",
     [
         (
-            Property(name="starts_at", logicalType="time"),
+            SchemaProperty(name="starts_at", logicalType="time"),
             {"name": "starts_at", "type": "time(6)", "nullable": True, "metadata": {}},
         ),
         (
-            Property(name="starts_at", logicalType="time", timeUnit="micros"),
+            SchemaProperty(name="starts_at", logicalType="time", timeUnit="micros"),
             {"name": "starts_at", "type": "time(6)", "nullable": True, "metadata": {}},
         ),
         (
-            Property(name="starts_at", logicalType="time", timeUnit="millis"),
+            SchemaProperty(name="starts_at", logicalType="time", timeUnit="millis"),
             {"name": "starts_at", "type": "time(3)", "nullable": True, "metadata": {}},
         ),
     ],
@@ -141,7 +141,7 @@ def test_write_should_write_time_as_spark_time_of_its_unit_when_time_type_is_tim
     "prop, expected",
     [
         (
-            Property(name="opens_at", logicalType="time"),
+            SchemaProperty(name="opens_at", logicalType="time"),
             {
                 "type": "struct",
                 "fields": [
@@ -156,7 +156,9 @@ def test_write_should_write_time_as_spark_time_of_its_unit_when_time_type_is_tim
             },
         ),
         (
-            Property(name="addr", properties=[Property(name="city", logicalType="string")]),
+            SchemaProperty(
+                name="addr", properties=[SchemaProperty(name="city", logicalType="string")]
+            ),
             {
                 "type": "struct",
                 "fields": [
@@ -195,7 +197,9 @@ def test_write_should_write_object_without_logical_type_that_reads_back_as_objec
     schema = Schema(
         name="t",
         properties=[
-            Property(name="addr", properties=[Property(name="city", logicalType="string")])
+            SchemaProperty(
+                name="addr", properties=[SchemaProperty(name="city", logicalType="string")]
+            )
         ],
     )
 
@@ -510,10 +514,10 @@ def test_write_should_write_array_with_element_nullability():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="tags",
                 logicalType="array",
-                items=Property(logicalType="string", physicalType="string", required=True),
+                items=SchemaProperty(logicalType="string", physicalType="string", required=True),
             )
         ],
     )
@@ -537,12 +541,12 @@ def test_write_should_write_map_with_value_nullability():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="scores",
                 logicalType="map",
                 map=Map(
-                    key=Property(logicalType="string", physicalType="string"),
-                    value=Property(logicalType="integer", physicalType="long", required=True),
+                    key=SchemaProperty(logicalType="string", physicalType="string"),
+                    value=SchemaProperty(logicalType="integer", physicalType="long", required=True),
                 ),
             )
         ],
@@ -579,12 +583,14 @@ def test_write_should_keep_explicit_map_key_required_in_metadata(required, expec
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="scores",
                 logicalType="map",
                 map=Map(
-                    key=Property(logicalType="string", physicalType="string", required=required),
-                    value=Property(logicalType="integer", physicalType="long"),
+                    key=SchemaProperty(
+                        logicalType="string", physicalType="string", required=required
+                    ),
+                    value=SchemaProperty(logicalType="integer", physicalType="long"),
                 ),
             )
         ],
@@ -602,7 +608,7 @@ def test_write_should_keep_explicit_map_key_required_in_metadata(required, expec
     "prop, expected",
     [
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="number",
                 physicalType="decimal",
@@ -614,7 +620,7 @@ def test_write_should_keep_explicit_map_key_required_in_metadata(required, expec
             {"name": "field", "type": "decimal(10,2)", "nullable": True, "metadata": {}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="number",
                 physicalType="decimal",
@@ -623,7 +629,7 @@ def test_write_should_keep_explicit_map_key_required_in_metadata(required, expec
             {"name": "field", "type": "decimal(10,0)", "nullable": True, "metadata": {}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="string",
                 physicalType="varchar",
@@ -632,7 +638,7 @@ def test_write_should_keep_explicit_map_key_required_in_metadata(required, expec
             {"name": "field", "type": "varchar(10)", "nullable": True, "metadata": {}},
         ),
         (
-            Property(
+            SchemaProperty(
                 name="field",
                 logicalType="timestamp",
                 physicalType="timestamp_ntz",
@@ -659,7 +665,7 @@ def test_write_should_write_decimal_on_fixed_and_keep_type_size_in_metadata():
     # Arrange
     schema = Schema(
         properties=[
-            Property(
+            SchemaProperty(
                 name="price",
                 logicalType="number",
                 physicalType="fixed",
@@ -690,7 +696,7 @@ def test_write_should_keep_time_unit_spark_does_not_imply_in_metadata():
     # Arrange
     schema = Schema(
         properties=[
-            Property(
+            SchemaProperty(
                 name="at",
                 logicalType="timestamp",
                 physicalType="long",
@@ -719,10 +725,10 @@ def test_write_should_raise_schema_error_when_map_lacks_key():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="scores",
                 logicalType="map",
-                map=Map(value=Property(logicalType="integer")),
+                map=Map(value=SchemaProperty(logicalType="integer")),
             )
         ],
     )
@@ -734,7 +740,7 @@ def test_write_should_raise_schema_error_when_map_lacks_key():
 
 def test_write_should_raise_schema_error_when_property_has_no_type():
     # Arrange
-    schema = Schema(name="users", properties=[Property(name="anything")])
+    schema = Schema(name="users", properties=[SchemaProperty(name="anything")])
 
     # Act / Assert
     with pytest.raises(SchemaError):

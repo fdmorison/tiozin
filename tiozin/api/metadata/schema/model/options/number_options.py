@@ -16,7 +16,7 @@ class NumberOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="price",
             logicalType="number",
             logicalTypeOptions=NumberOptions(format="f64", minimum=0, multipleOf=0.01),

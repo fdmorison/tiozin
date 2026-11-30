@@ -8,13 +8,13 @@ Tiozin `Metadata`, so it reads and writes files.
 Examples:
 
     ```python
-    from tiozin import Property, Schema
+    from tiozin import Schema, SchemaProperty
 
     schema = Schema(
         name="users",
         properties=[
-            Property(name="id", logicalType="integer", primaryKey=True),
-            Property(name="email", logicalType="string", classification="pii"),
+            SchemaProperty(name="id", logicalType="integer", primaryKey=True),
+            SchemaProperty(name="email", logicalType="string", classification="pii"),
         ],
     )
     ```
@@ -57,15 +57,15 @@ from .options import (
     VectorOptions,
 )
 from .path import PropertyPath
-from .property import Property
+from .property import Property, SchemaProperty
 from .quality import Quality
 from .relationship import Relationship
 from .schema import Schema
 from .synonym import Synonym
 from .verified_statement import VerifiedStatement
 
-Map.model_rebuild(_types_namespace={"Property": Property})
-Property.model_rebuild()
+Map.model_rebuild(_types_namespace={"SchemaProperty": SchemaProperty})
+SchemaProperty.model_rebuild()
 Schema.model_rebuild()
 
 __all__ = [
@@ -90,6 +90,7 @@ __all__ = [
     "NumberOptions",
     "ObjectOptions",
     "Property",
+    "SchemaProperty",
     "PropertyPath",
     "Quality",
     "QualityDimension",

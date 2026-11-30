@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any, ClassVar, Self, Unpack
+from typing import Any, ClassVar, Self, TypeAlias, Unpack
 
 import pydantic as pyd
 
@@ -58,7 +58,7 @@ OPTIONS_BY_LOGICAL_TYPE = {
 }
 
 
-class Property(Element):
+class SchemaProperty(Element):
     """
     A property of an Open Data Contract Standard schema.
 
@@ -76,21 +76,21 @@ class Property(Element):
     Examples:
 
         ```python
-        address = Property(
+        address = SchemaProperty(
             name="address",
             logicalType="object",
             properties=[
-                Property(name="city", logicalType="string", required=True),
-                Property(name="zip_code", logicalType="string"),
+                SchemaProperty(name="city", logicalType="string", required=True),
+                SchemaProperty(name="zip_code", logicalType="string"),
             ],
         )
 
-        friends = Property(
+        friends = SchemaProperty(
             name="friends",
             logicalType="array",
-            items=Property(
+            items=SchemaProperty(
                 logicalType="object",
-                properties=[Property(name="name", logicalType="string")],
+                properties=[SchemaProperty(name="name", logicalType="string")],
             ),
         )
         friends["name"].logicalType
@@ -175,11 +175,11 @@ class Property(Element):
         min_length=1,
         description="Values the property is allowed to have.",
     )
-    properties: list[Property] | None = pyd.Field(
+    properties: list[SchemaProperty] | None = pyd.Field(
         None,
         description="Nested properties of an object.",
     )
-    items: Property | None = pyd.Field(
+    items: SchemaProperty | None = pyd.Field(
         None,
         description="Definition of the items of an array.",
     )
@@ -239,27 +239,27 @@ class Property(Element):
         Examples:
 
             ```python
-            Property(name="age", logicalType="integer").effective_type()
+            SchemaProperty(name="age", logicalType="integer").effective_type()
             # 'integer'
 
-            Property(name="tags", items=Property(logicalType="string")).effective_type()
+            SchemaProperty(name="tags", items=SchemaProperty(logicalType="string")).effective_type()
             # 'array'
 
-            Property(name="address", properties=[]).effective_type()
+            SchemaProperty(name="address", properties=[]).effective_type()
             # 'object'
 
-            Property(name="unknown").effective_type()
+            SchemaProperty(name="unknown").effective_type()
             # None
             ```
         """
         match self:
-            case Property(logicalType=str() as logical_type):
+            case SchemaProperty(logicalType=str() as logical_type):
                 return logical_type
-            case Property(items=Property()):
+            case SchemaProperty(items=SchemaProperty()):
                 return LogicalType.ARRAY
-            case Property(map=Map()):
+            case SchemaProperty(map=Map()):
                 return LogicalType.MAP
-            case Property(properties=list()):
+            case SchemaProperty(properties=list()):
                 return LogicalType.OBJECT
             case _:
                 return None
@@ -282,14 +282,14 @@ class Property(Element):
             ```
         """
         match self:
-            case Property(items=Property() as items):
+            case SchemaProperty(items=SchemaProperty() as items):
                 return items.is_composite()
-            case Property(map=Map(value=Property() as value)):
+            case SchemaProperty(map=Map(value=SchemaProperty() as value)):
                 return value.is_composite()
             case _:
                 return self.effective_type() == LogicalType.OBJECT
 
-    def children(self) -> list[Property]:
+    def children(self) -> list[SchemaProperty]:
         """
         The properties nested directly in this one, going through arrays and maps.
         Empty when there are none.
@@ -304,14 +304,14 @@ class Property(Element):
             ```
         """
         match self:
-            case Property(items=Property() as items):
+            case SchemaProperty(items=SchemaProperty() as items):
                 return items.children()
-            case Property(map=Map(value=Property() as value)):
+            case SchemaProperty(map=Map(value=SchemaProperty() as value)):
                 return value.children()
             case _:
                 return self.properties or []
 
-    def child(self, name: str) -> Property | None:
+    def child(self, name: str) -> SchemaProperty | None:
         """
         The child with the given name, ignoring case, or None.
 
@@ -333,7 +333,7 @@ class Property(Element):
             None,
         )
 
-    def add(self, child: Property) -> Self:
+    def add(self, child: SchemaProperty) -> Self:
         """
         Adds a child to this property, going through arrays and maps.
 
@@ -343,21 +343,21 @@ class Property(Element):
         Examples:
 
             ```python
-            address.add(Property(name="country", logicalType="string"))
+            address.add(SchemaProperty(name="country", logicalType="string"))
 
-            schema["friends"].add(Property(name="age", logicalType="integer"))
+            schema["friends"].add(SchemaProperty(name="age", logicalType="integer"))
             schema["friends.age"].logicalType
             # 'integer'
 
-            address.add(Property(name="CITY", logicalType="string"))
+            address.add(SchemaProperty(name="CITY", logicalType="string"))
             # SchemaError: Duplicate property `CITY`
             ```
         """
         match self:
-            case Property(items=Property() as items):
+            case SchemaProperty(items=SchemaProperty() as items):
                 items.add(child)
                 return self
-            case Property(map=Map(value=Property() as value)):
+            case SchemaProperty(map=Map(value=SchemaProperty() as value)):
                 value.add(child)
                 return self
 
@@ -409,7 +409,7 @@ class Property(Element):
         Examples:
 
             ```python
-            property = Property(name="id", logicalType="integer", physicalType="bigint")
+            property = SchemaProperty(name="id", logicalType="integer", physicalType="bigint")
             property.cast("string")
             property.logicalType, property.physicalType
             # ('string', None)
@@ -1340,7 +1340,7 @@ class Property(Element):
         Examples:
 
             ```python
-            Property.of_int32().with_options({"minimum": 0}, maximum=100)
+            SchemaProperty.of_int32().with_options({"minimum": 0}, maximum=100)
             ```
         """
         current = self.logicalTypeOptions
@@ -1706,7 +1706,7 @@ class Property(Element):
 
         self._clear_type()
         self.logicalType = LogicalType.ARRAY
-        self.items = Property().to_type(default(of, LogicalType.STRING))
+        self.items = SchemaProperty().to_type(default(of, LogicalType.STRING))
         return self
 
     def to_map(
@@ -1728,8 +1728,8 @@ class Property(Element):
         self._clear_type()
         self.logicalType = LogicalType.MAP
         self.map = Map(
-            key=Property().to_type(default(key, LogicalType.STRING)),
-            value=Property().to_type(default(value, LogicalType.STRING)),
+            key=SchemaProperty().to_type(default(key, LogicalType.STRING)),
+            value=SchemaProperty().to_type(default(value, LogicalType.STRING)),
         )
         return self
 
@@ -1816,17 +1816,17 @@ class Property(Element):
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="Home Address",
-                properties=[Property(name="Zip Code", logicalType="string")],
+                properties=[SchemaProperty(name="Zip Code", logicalType="string")],
             )
             property.normalize_field_names(Case.SNAKE)
             [child.name for child in property.children()]
             # ['zip_code']
 
-            Property(
+            SchemaProperty(
                 name="user",
-                properties=[Property(name="a b"), Property(name="a_b")],
+                properties=[SchemaProperty(name="a b"), SchemaProperty(name="a_b")],
             ).normalize_field_names(Case.SNAKE)
             # SchemaError: Duplicate property `a_b`
             ```
@@ -1845,9 +1845,13 @@ class Property(Element):
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="user",
-                properties=[Property(name="name"), Property(name="Age"), Property(name="id")],
+                properties=[
+                    SchemaProperty(name="name"),
+                    SchemaProperty(name="Age"),
+                    SchemaProperty(name="id"),
+                ],
             )
             [child.name for child in property.sort().children()]
             # ['Age', 'id', 'name']
@@ -1861,7 +1865,7 @@ class Property(Element):
 
         return self
 
-    def flatten(self) -> dict[str, Property]:
+    def flatten(self) -> dict[str, SchemaProperty]:
         """
         Every nested property by its full path, such as "friends.name".
         Parents come before their children.
@@ -1888,7 +1892,9 @@ class Property(Element):
 
     @pyd.field_validator("properties")
     @classmethod
-    def has_unique_names(cls, properties: list[Property] | None) -> list[Property] | None:
+    def has_unique_names(
+        cls, properties: list[SchemaProperty] | None
+    ) -> list[SchemaProperty] | None:
         """
         Raises SchemaError when a property has no name or shares its name
         with a sibling. Names ignore case.
@@ -1896,7 +1902,10 @@ class Property(Element):
         Examples:
 
             ```python
-            Property(name="user", properties=[Property(name="id"), Property(name="ID")])
+            SchemaProperty(
+                name="user",
+                properties=[SchemaProperty(name="id"), SchemaProperty(name="ID")],
+            )
             # SchemaError: Duplicate property `ID`
             ```
         """
@@ -1923,7 +1932,7 @@ class Property(Element):
         Examples:
 
             ```python
-            property = Property(
+            property = SchemaProperty(
                 name="age",
                 logicalType="integer",
                 logicalTypeOptions={"minimum": 0},
@@ -1953,9 +1962,9 @@ class Property(Element):
         Examples:
 
             ```python
-            Property(name="customer_id", relationships=[Relationship(to="customers.id")])
+            SchemaProperty(name="customer_id", relationships=[Relationship(to="customers.id")])
 
-            Property(
+            SchemaProperty(
                 name="customer_id",
                 relationships=[
                     Relationship(**{"from": "orders.customer_id", "to": "customers.id"}),
@@ -1972,7 +1981,7 @@ class Property(Element):
 
         return relationships
 
-    def __getitem__(self, path: str | Iterable[str]) -> Property:
+    def __getitem__(self, path: str | Iterable[str]) -> SchemaProperty:
         path = PropertyPath(path)
         current = self
 
@@ -1991,3 +2000,6 @@ class Property(Element):
         except PropertyNotFoundError:
             return False
         return True
+
+
+Property: TypeAlias = SchemaProperty

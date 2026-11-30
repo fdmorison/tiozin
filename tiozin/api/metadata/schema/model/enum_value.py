@@ -15,7 +15,7 @@ class EnumValue(Model):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="status",
             logicalType="string",
             enum=[

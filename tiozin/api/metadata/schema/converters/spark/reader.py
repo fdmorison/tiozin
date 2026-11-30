@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...exceptions import SchemaError
-from ...model import Property, Schema
+from ...model import Schema, SchemaProperty
 from ...utils import without_none
 from . import constants as const
 from .spark_type import SparkType
@@ -79,7 +79,7 @@ class SparkSchemaReader:
             }
         )
 
-    def to_property(self, field: dict[str, Any]) -> Property:
+    def to_property(self, field: dict[str, Any]) -> SchemaProperty:
         """
         Converts a Spark struct field to a property.
 
@@ -94,7 +94,7 @@ class SparkSchemaReader:
                     "metadata": {"comment": "Email", "classification": "pii"},
                 }
             )
-            # Property(
+            # SchemaProperty(
             #     name="email",
             #     logicalType="string",
             #     physicalType="string",
@@ -130,7 +130,7 @@ class SparkSchemaReader:
         spark_type: SparkType,
         attributes: dict[str, Any],
         metadata_attributes: dict[str, Any],
-    ) -> Property:
+    ) -> SchemaProperty:
         """
         Builds a property of the given Spark type with the given attributes.
 
@@ -145,7 +145,9 @@ class SparkSchemaReader:
                 {"name": "id"},
                 {"classification": "pii"},
             )
-            # Property(name="id", logicalType="integer", physicalType="long", classification="pii")
+            # SchemaProperty(
+            #     name="id", logicalType="integer", physicalType="long", classification="pii"
+            # )
             ```
         """
         metadata_attributes = dict(metadata_attributes)
@@ -197,7 +199,7 @@ class SparkSchemaReader:
                     ),
                 }
 
-        return Property.model_validate({**property_attributes, **metadata_attributes})
+        return SchemaProperty.model_validate({**property_attributes, **metadata_attributes})
 
     @staticmethod
     def required(nullable: bool) -> bool | None:

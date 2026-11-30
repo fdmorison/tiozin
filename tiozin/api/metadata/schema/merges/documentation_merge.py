@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from .schema_merge_strategy import SchemaMergeStrategy
 
 if TYPE_CHECKING:
-    from ..model import Property, Schema
+    from ..model import Schema, SchemaProperty
 
 DOCUMENTATION_ATTRIBUTES = (
     "description",
@@ -59,7 +59,7 @@ class DocumentationMerge(SchemaMergeStrategy):
         self.document_from(target.root, source.root)
         return target
 
-    def document_from(self, target: Property, source: Property) -> Property:
+    def document_from(self, target: SchemaProperty, source: SchemaProperty) -> SchemaProperty:
         """
         Copies the documentation of the source property into the target
         property, at every level.
@@ -67,34 +67,34 @@ class DocumentationMerge(SchemaMergeStrategy):
         Examples:
 
             ```python
-            target = Property(name="id", logicalType="integer")
-            source = Property(name="id", description="User id")
+            target = SchemaProperty(name="id", logicalType="integer")
+            source = SchemaProperty(name="id", description="User id")
 
             DocumentationMerge().document_from(target, source)
-            # Property(name="id", logicalType="integer", description="User id")
+            # SchemaProperty(name="id", logicalType="integer", description="User id")
             ```
         """
-        from ..model import Map, Property
+        from ..model import Map, SchemaProperty
 
         self.copy_documentation(target, source)
 
         match target, source:
             case (
-                Property(map=Map(key=Property() as target_key)),
-                Property(map=Map(key=Property() as source_key)),
+                SchemaProperty(map=Map(key=SchemaProperty() as target_key)),
+                SchemaProperty(map=Map(key=SchemaProperty() as source_key)),
             ):
                 self.document_from(target_key, source_key)
 
         match target, source:
             case (
-                Property(items=Property() as target_items),
-                Property(items=Property() as source_items),
+                SchemaProperty(items=SchemaProperty() as target_items),
+                SchemaProperty(items=SchemaProperty() as source_items),
             ):
                 self.document_from(target_items, source_items)
                 return target
             case (
-                Property(map=Map(value=Property() as target_value)),
-                Property(map=Map(value=Property() as source_value)),
+                SchemaProperty(map=Map(value=SchemaProperty() as target_value)),
+                SchemaProperty(map=Map(value=SchemaProperty() as source_value)),
             ):
                 self.document_from(target_value, source_value)
                 return target
@@ -107,7 +107,9 @@ class DocumentationMerge(SchemaMergeStrategy):
 
         return target
 
-    def copy_documentation(self, target: Schema | Property, source: Schema | Property) -> None:
+    def copy_documentation(
+        self, target: Schema | SchemaProperty, source: Schema | SchemaProperty
+    ) -> None:
         """
         Copies into the target every documentation attribute that the source
         has, such as description, tags or classification. Nested properties
@@ -116,8 +118,8 @@ class DocumentationMerge(SchemaMergeStrategy):
         Examples:
 
             ```python
-            target = Property(name="email", logicalType="string")
-            source = Property(name="email", classification="pii", tags=["contact"])
+            target = SchemaProperty(name="email", logicalType="string")
+            source = SchemaProperty(name="email", classification="pii", tags=["contact"])
 
             DocumentationMerge().copy_documentation(target, source)
             # target.classification == "pii", target.tags == ["contact"]

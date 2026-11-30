@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from .schema_merge_strategy import SchemaMergeStrategy
 
 if TYPE_CHECKING:
-    from ..model import Property, Schema
+    from ..model import Schema, SchemaProperty
 
 CONSTRAINT_ATTRIBUTES = {
     "primaryKey",
@@ -54,7 +54,7 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
         self.evolve(target.root, source.root)
         return target
 
-    def evolve(self, target: Property, source: Property) -> Property:
+    def evolve(self, target: SchemaProperty, source: SchemaProperty) -> SchemaProperty:
         """
         Evolves the target property with the source property, when both have
         the same structure. Otherwise the target is returned unchanged.
@@ -62,8 +62,8 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
         Examples:
 
             ```python
-            target = Property(name="profile", logicalType="object", properties=[])
-            source = Property(
+            target = SchemaProperty(name="profile", logicalType="object", properties=[])
+            source = SchemaProperty(
                 name="profile",
                 logicalType="object",
                 properties=[{"name": "age", "logicalType": "integer"}],
@@ -73,18 +73,18 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
             # target now has an optional "age" property
             ```
         """
-        from ..model import Map, Property
+        from ..model import Map, SchemaProperty
 
         match target, source:
             case (
-                Property(items=Property() as target_items),
-                Property(items=Property() as source_items),
+                SchemaProperty(items=SchemaProperty() as target_items),
+                SchemaProperty(items=SchemaProperty() as source_items),
             ):
                 self.evolve(target_items, source_items)
                 return target
             case (
-                Property(map=Map(value=Property() as target_value)),
-                Property(map=Map(value=Property() as source_value)),
+                SchemaProperty(map=Map(value=SchemaProperty() as target_value)),
+                SchemaProperty(map=Map(value=SchemaProperty() as source_value)),
             ):
                 self.evolve(target_value, source_value)
                 return target
@@ -112,7 +112,7 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
 
         return target
 
-    def as_added(self, property: Property) -> Property:
+    def as_added(self, property: SchemaProperty) -> SchemaProperty:
         """
         A copy of the property as it enters the target schema: optional and
         without constraints, at every level.
@@ -120,10 +120,12 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
         Examples:
 
             ```python
-            property = Property(name="id", logicalType="integer", required=True, primaryKey=True)
+            property = SchemaProperty(
+                name="id", logicalType="integer", required=True, primaryKey=True
+            )
 
             BackwardCompatibleEvolution().as_added(property)
-            # Property(name="id", logicalType="integer", required=False)
+            # SchemaProperty(name="id", logicalType="integer", required=False)
             ```
         """
         attributes = property.model_dump(

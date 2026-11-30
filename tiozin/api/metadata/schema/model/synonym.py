@@ -14,7 +14,7 @@ class Synonym(Model):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="customer",
             synonyms=[
                 Synonym(synonym="client"),

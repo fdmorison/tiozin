@@ -7,24 +7,24 @@ import pydantic as pyd
 from .model import Model
 
 if TYPE_CHECKING:
-    from .property import Property
+    from .property import SchemaProperty
 
 
 class Map(Model):
     """
     The key and the value of a map property.
 
-    Each side is a `Property` without a name. `Schema.map` builds one for you.
+    Each side is a `SchemaProperty` without a name. `Schema.map` builds one for you.
 
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="scores",
             logicalType="map",
             map=Map(
-                key=Property(logicalType="string"),
-                value=Property(logicalType="integer"),
+                key=SchemaProperty(logicalType="string"),
+                value=SchemaProperty(logicalType="integer"),
             ),
         )
 
@@ -32,11 +32,11 @@ class Map(Model):
         ```
     """
 
-    key: Property | None = pyd.Field(
+    key: SchemaProperty | None = pyd.Field(
         None,
         description="Definition of the keys of the map.",
     )
-    value: Property | None = pyd.Field(
+    value: SchemaProperty | None = pyd.Field(
         None,
         description="Definition of the values of the map.",
     )

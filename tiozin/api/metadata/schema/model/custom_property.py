@@ -18,7 +18,7 @@ class CustomProperty(Model):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="id",
             logicalType="string",
             customProperties=[

@@ -18,12 +18,12 @@ class LogicalTypeOptions(Model):
     Examples:
 
         ```python
-        Property(name="active", logicalType="boolean", logicalTypeOptions={"anything": 1})
+        SchemaProperty(name="active", logicalType="boolean", logicalTypeOptions={"anything": 1})
 
-        Property(name="name", logicalType="string", logicalTypeOptions={"maxLength": 80})
+        SchemaProperty(name="name", logicalType="string", logicalTypeOptions={"maxLength": 80})
         # logicalTypeOptions is a StringOptions
 
-        Property(name="name", logicalType="string", logicalTypeOptions={"anything": 1})
+        SchemaProperty(name="name", logicalType="string", logicalTypeOptions={"anything": 1})
         # ModelError: StringOptions: `Field `anything` is not allowed.`
         ```
     """

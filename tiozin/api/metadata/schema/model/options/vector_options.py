@@ -13,7 +13,7 @@ class VectorOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="embedding",
             logicalType="vector",
             logicalTypeOptions=VectorOptions(

@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...exceptions import SchemaError
-from ...model import Property, Schema, TiozinCustomProperty
+from ...model import Schema, SchemaProperty, TiozinCustomProperty
 from ...utils import without_none
 from . import constants as const
 from .avro_type import AvroType
@@ -135,7 +135,7 @@ class AvroSchemaReader:
 
         return Schema.model_validate(schema_attributes)
 
-    def to_properties(self, record: AvroType, written: Any = None) -> list[Property]:
+    def to_properties(self, record: AvroType, written: Any = None) -> list[SchemaProperty]:
         """
         Converts the fields of an Avro record to properties.
 
@@ -153,7 +153,7 @@ class AvroSchemaReader:
                     {"type": "record", "name": "users", "fields": [{"name": "id", "type": "long"}]}
                 )
             )
-            # [Property(name="id", logicalType="integer", physicalType="long", required=True)]
+            # [SchemaProperty(name="id", logicalType="integer", physicalType="long", required=True)]
             ```
         """
         written = record.json_value if written is None else written
@@ -173,7 +173,7 @@ class AvroSchemaReader:
         field: dict[str, Any],
         record_name: str,
         written_field: dict[str, Any] = None,
-    ) -> Property:
+    ) -> SchemaProperty:
         """
         Converts a field of the Avro record of the given name to a property.
 
@@ -188,7 +188,7 @@ class AvroSchemaReader:
             reader = AvroSchemaReader()
 
             reader.to_property({"name": "id", "type": "long", "doc": "Identifier"}, "users")
-            # Property(
+            # SchemaProperty(
             #     name="id",
             #     logicalType="integer",
             #     physicalType="long",
@@ -241,7 +241,7 @@ class AvroSchemaReader:
         odcs_attributes: dict[str, Any],
         path: str,
         written: Any = None,
-    ) -> Property:
+    ) -> SchemaProperty:
         """
         Builds a property of the given Avro type with the given attributes.
 
@@ -261,7 +261,7 @@ class AvroSchemaReader:
             reader = AvroSchemaReader()
 
             reader.read_type(AvroType(["null", "string"]), {"name": "email"}, {}, "users.email")
-            # Property(name="email", logicalType="string", physicalType="string")
+            # SchemaProperty(name="email", logicalType="string", physicalType="string")
 
             reader.read_type(
                 AvroType(["null", "string"]),
@@ -269,7 +269,7 @@ class AvroSchemaReader:
                 {"classification": "pii"},
                 "users.email",
             )
-            # Property(
+            # SchemaProperty(
             #     name="email",
             #     logicalType="string",
             #     physicalType="string",
@@ -344,7 +344,7 @@ class AvroSchemaReader:
             *(odcs_attributes.get("customProperties") or []),
         ]
 
-        return Property.model_validate(
+        return SchemaProperty.model_validate(
             without_none(
                 {
                     **property_attributes,
