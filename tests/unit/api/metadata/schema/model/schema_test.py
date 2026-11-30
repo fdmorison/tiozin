@@ -73,13 +73,26 @@ def test_add_should_add_property_inside_object():
     assert actual == expected
 
 
-def test_add_should_raise_schema_error_when_name_exists_ignoring_case():
+def test_add_should_add_property_whose_name_differs_only_by_case():
+    # Arrange
+    schema = Schema(name="users").string("name")
+
+    # Act
+    schema.add("NAME", "string")
+
+    # Assert
+    actual = list(schema.flatten())
+    expected = ["name", "NAME"]
+    assert actual == expected
+
+
+def test_add_should_raise_schema_error_when_name_exists():
     # Arrange
     schema = Schema(name="users").string("name")
 
     # Act / Assert
     with pytest.raises(SchemaError):
-        schema.add("NAME", "string")
+        schema.add("name", "string")
 
 
 def test_add_should_raise_property_not_found_when_parent_does_not_exist():
@@ -690,6 +703,22 @@ def test_map_should_add_map_with_given_key_type():
     assert actual == expected
 
 
+def test_schema_should_accept_names_that_differ_only_by_case():
+    # Act
+    result = Schema(
+        name="users",
+        properties=[
+            SchemaProperty(name="name", logicalType="string"),
+            SchemaProperty(name="Name", logicalType="string"),
+        ],
+    )
+
+    # Assert
+    actual = list(result.flatten())
+    expected = ["name", "Name"]
+    assert actual == expected
+
+
 def test_schema_should_raise_schema_error_when_built_with_duplicate_names():
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -697,7 +726,7 @@ def test_schema_should_raise_schema_error_when_built_with_duplicate_names():
             name="users",
             properties=[
                 SchemaProperty(name="name", logicalType="string"),
-                SchemaProperty(name="Name", logicalType="string"),
+                SchemaProperty(name="name", logicalType="string"),
             ],
         )
 
@@ -721,16 +750,16 @@ def test_getitem_should_return_property_at_path():
     assert actual == expected
 
 
-def test_getitem_should_ignore_case():
+def test_getitem_should_match_exact_case():
     # Arrange
-    schema = Schema(name="users").object("profile").integer("profile.age")
+    schema = Schema(name="users").object("profile").integer("profile.age").string("profile.Age")
 
     # Act
-    result = schema["PROFILE.Age"]
+    result = schema["profile.Age"]
 
     # Assert
-    actual = result.name
-    expected = "age"
+    actual = result.logicalType
+    expected = "string"
     assert actual == expected
 
 
@@ -787,7 +816,7 @@ def test_contains_should_pass_when_path_exists():
     schema = Schema(name="users").array("friends", of="object").string("friends.name")
 
     # Act / Assert
-    assert "FRIENDS.name" in schema
+    assert "friends.name" in schema
 
 
 def test_contains_should_not_pass_when_path_does_not_exist():
@@ -925,6 +954,19 @@ def test_rename_property_should_change_case_of_its_own_name():
     assert actual == expected
 
 
+def test_rename_property_should_accept_name_that_differs_only_by_case_from_a_sibling():
+    # Arrange
+    schema = Schema(name="users").string("name").string("email")
+
+    # Act
+    schema.rename_property("email", "NAME")
+
+    # Assert
+    actual = list(schema.flatten())
+    expected = ["name", "NAME"]
+    assert actual == expected
+
+
 def test_rename_property_should_raise_property_not_found_when_path_does_not_exist():
     # Arrange
     schema = Schema(name="users").string("name")
@@ -937,7 +979,7 @@ def test_rename_property_should_raise_property_not_found_when_path_does_not_exis
 @pytest.mark.parametrize(
     "new_name, message",
     [
-        ("NAME", "Duplicate property `NAME`"),
+        ("name", "Duplicate property `name`"),
         ("", "Every nested property must have a name"),
     ],
 )

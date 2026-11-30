@@ -91,7 +91,7 @@ def test_merge_should_replace_target_documentation():
     assert actual == expected
 
 
-def test_merge_should_match_property_ignoring_case():
+def test_merge_should_match_property_by_exact_case():
     # Arrange
     observed = Schema(name="observed").string("ID")
     contract = Schema(name="contract").string("id", description="Customer identifier")
@@ -101,7 +101,7 @@ def test_merge_should_match_property_ignoring_case():
 
     # Assert
     actual = result["ID"].description
-    expected = "Customer identifier"
+    expected = None
     assert actual == expected
 
 

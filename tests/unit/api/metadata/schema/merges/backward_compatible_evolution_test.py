@@ -2,7 +2,6 @@ import pytest
 
 from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.merges import BackwardCompatibleEvolution
-from tiozin.exceptions import SchemaError
 
 
 def test_merge_should_add_new_property():
@@ -366,25 +365,47 @@ def test_merge_should_preserve_target_type(contract: Schema, observed: Schema, e
     assert actual == expected
 
 
-@pytest.mark.parametrize(
-    "contract, observed, message",
-    [
-        (
-            Schema(name="contract").string("id"),
-            Schema(name="observed").string("ID"),
-            "Duplicate property `ID`",
-        ),
-        (
-            Schema(name="contract").object("address").string("address.city"),
-            Schema(name="observed").object("address").string("address.City"),
-            "Duplicate property `City`",
-        ),
-    ],
-    ids=["top_level", "nested"],
-)
-def test_merge_should_raise_schema_error_when_names_differ_only_by_case(
-    contract: Schema, observed: Schema, message: str
-):
-    # Act / Assert
-    with pytest.raises(SchemaError, match=message):
-        BackwardCompatibleEvolution().merge(contract, observed)
+def test_merge_should_add_property_whose_name_differs_only_by_case():
+    # Arrange
+    contract = Schema(name="contract").string("id")
+    observed = Schema(name="observed").string("ID")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "string"},
+            {"name": "ID", "logicalType": "string", "required": False},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_add_nested_property_whose_name_differs_only_by_case():
+    # Arrange
+    contract = Schema(name="contract").object("address").string("address.city")
+    observed = Schema(name="observed").object("address").string("address.City")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "address",
+                "logicalType": "object",
+                "properties": [
+                    {"name": "city", "logicalType": "string"},
+                    {"name": "City", "logicalType": "string", "required": False},
+                ],
+            },
+        ],
+    }
+    assert actual == expected

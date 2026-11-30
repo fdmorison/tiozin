@@ -196,20 +196,23 @@ def test_child_should_return_child_by_name():
     assert actual == expected
 
 
-def test_child_should_ignore_case():
+def test_child_should_match_exact_case():
     # Arrange
     prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[SchemaProperty(name="Age", logicalType="integer")],
+        properties=[
+            SchemaProperty(name="age", logicalType="integer"),
+            SchemaProperty(name="AGE", logicalType="string"),
+        ],
     )
 
     # Act
     result = prop.child("AGE")
 
     # Assert
-    actual = result.name
-    expected = "Age"
+    actual = result.logicalType
+    expected = "string"
     assert actual == expected
 
 
@@ -288,7 +291,7 @@ def test_contains_should_pass_when_path_exists():
     )
 
     # Act / Assert
-    assert "AGE" in prop
+    assert "age" in prop
 
 
 def test_contains_should_not_pass_when_path_does_not_exist():
@@ -370,7 +373,24 @@ def test_add_should_raise_schema_error_when_property_cannot_hold_children():
         prop.add(SchemaProperty(name="first", logicalType="string"))
 
 
-def test_add_should_raise_schema_error_when_name_exists_ignoring_case():
+def test_add_should_add_child_whose_name_differs_only_by_case():
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[SchemaProperty(name="age", logicalType="integer")],
+    )
+
+    # Act
+    prop.add(SchemaProperty(name="AGE", logicalType="string"))
+
+    # Assert
+    actual = [child.name for child in prop.children()]
+    expected = ["age", "AGE"]
+    assert actual == expected
+
+
+def test_add_should_raise_schema_error_when_name_exists():
     # Arrange
     prop = SchemaProperty(
         name="profile",
@@ -380,7 +400,7 @@ def test_add_should_raise_schema_error_when_name_exists_ignoring_case():
 
     # Act / Assert
     with pytest.raises(SchemaError):
-        prop.add(SchemaProperty(name="AGE", logicalType="string"))
+        prop.add(SchemaProperty(name="age", logicalType="string"))
 
 
 def test_remove_should_remove_child():
@@ -418,20 +438,23 @@ def test_remove_should_return_same_property():
     assert result is prop
 
 
-def test_remove_should_ignore_case():
+def test_remove_should_match_exact_case():
     # Arrange
     prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[SchemaProperty(name="Age", logicalType="integer")],
+        properties=[
+            SchemaProperty(name="age", logicalType="integer"),
+            SchemaProperty(name="Age", logicalType="integer"),
+        ],
     )
 
     # Act
-    prop.remove("AGE")
+    prop.remove("Age")
 
     # Assert
-    actual = prop.children()
-    expected = []
+    actual = [child.name for child in prop.children()]
+    expected = ["age"]
     assert actual == expected
 
 
@@ -2203,6 +2226,23 @@ def test_property_should_raise_schema_error_when_relationship_has_from():
         )
 
 
+def test_property_should_accept_children_whose_names_differ_only_by_case():
+    # Act
+    result = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="age", logicalType="integer"),
+            SchemaProperty(name="Age", logicalType="integer"),
+        ],
+    )
+
+    # Assert
+    actual = [child.name for child in result.children()]
+    expected = ["age", "Age"]
+    assert actual == expected
+
+
 def test_property_should_raise_schema_error_when_built_with_duplicate_children():
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -2211,7 +2251,7 @@ def test_property_should_raise_schema_error_when_built_with_duplicate_children()
             logicalType="object",
             properties=[
                 SchemaProperty(name="age", logicalType="integer"),
-                SchemaProperty(name="Age", logicalType="integer"),
+                SchemaProperty(name="age", logicalType="integer"),
             ],
         )
 
