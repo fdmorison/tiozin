@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from tiozin import Schema
+from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.converters.spark import SparkSchemaConverter
-from tiozin.api.metadata.schema.model import Map, Property
+from tiozin.api.metadata.schema.model import Map
 
 
 def test_load_should_accept_json_string():
@@ -40,9 +40,11 @@ def test_load_should_restore_dumped_schema():
     schema = Schema(
         name="users",
         properties=[
-            Property(name="id", logicalType="integer", physicalType="bigint", required=True),
-            Property(name="starts_at", logicalType="time", physicalType="string", required=False),
-            Property(
+            SchemaProperty(name="id", logicalType="integer", physicalType="bigint", required=True),
+            SchemaProperty(
+                name="starts_at", logicalType="time", physicalType="string", required=False
+            ),
+            SchemaProperty(
                 name="email",
                 logicalType="string",
                 physicalType="string",
@@ -52,12 +54,12 @@ def test_load_should_restore_dumped_schema():
                     {"property": "source", "value": "crm", "description": "System of record"}
                 ],
             ),
-            Property(
+            SchemaProperty(
                 name="scores",
                 logicalType="map",
                 map=Map(
-                    key=Property(logicalType="string", physicalType="string", required=True),
-                    value=Property(logicalType="integer", physicalType="long", required=True),
+                    key=SchemaProperty(logicalType="string", physicalType="string", required=True),
+                    value=SchemaProperty(logicalType="integer", physicalType="long", required=True),
                 ),
             ),
         ],

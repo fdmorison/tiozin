@@ -9,7 +9,7 @@ from tiozin.api.metadata.schema.model import (
     Map,
     NumberOptions,
     ObjectOptions,
-    Property,
+    SchemaProperty,
     SemanticType,
     StringOptions,
     TimestampOptions,
@@ -20,7 +20,7 @@ from tiozin.exceptions import ModelError, PropertyNotFoundError, SchemaError
 
 def test_effective_type_should_return_logical_type():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act
     result = prop.effective_type()
@@ -34,15 +34,18 @@ def test_effective_type_should_return_logical_type():
 @pytest.mark.parametrize(
     "prop, expected",
     [
-        (Property(name="tags", items=Property(logicalType="string")), "array"),
+        (SchemaProperty(name="tags", items=SchemaProperty(logicalType="string")), "array"),
         (
-            Property(
+            SchemaProperty(
                 name="attributes",
-                map=Map(key=Property(logicalType="string"), value=Property(logicalType="string")),
+                map=Map(
+                    key=SchemaProperty(logicalType="string"),
+                    value=SchemaProperty(logicalType="string"),
+                ),
             ),
             "map",
         ),
-        (Property(name="profile", properties=[]), "object"),
+        (SchemaProperty(name="profile", properties=[]), "object"),
     ],
 )
 def test_effective_type_should_infer_type_from_structure(prop, expected):
@@ -56,7 +59,7 @@ def test_effective_type_should_infer_type_from_structure(prop, expected):
 
 def test_effective_type_should_return_none_when_property_has_no_type():
     # Arrange
-    prop = Property(name="anything")
+    prop = SchemaProperty(name="anything")
 
     # Act
     result = prop.effective_type()
@@ -68,12 +71,16 @@ def test_effective_type_should_return_none_when_property_has_no_type():
 @pytest.mark.parametrize(
     "prop",
     [
-        Property(name="profile", logicalType="object"),
-        Property(name="friends", logicalType="array", items=Property(logicalType="object")),
-        Property(
+        SchemaProperty(name="profile", logicalType="object"),
+        SchemaProperty(
+            name="friends", logicalType="array", items=SchemaProperty(logicalType="object")
+        ),
+        SchemaProperty(
             name="attributes",
             logicalType="map",
-            map=Map(key=Property(logicalType="string"), value=Property(logicalType="object")),
+            map=Map(
+                key=SchemaProperty(logicalType="string"), value=SchemaProperty(logicalType="object")
+            ),
         ),
     ],
 )
@@ -85,8 +92,10 @@ def test_is_composite_should_pass_when_property_holds_objects(prop):
 @pytest.mark.parametrize(
     "prop",
     [
-        Property(name="name", logicalType="string"),
-        Property(name="tags", logicalType="array", items=Property(logicalType="string")),
+        SchemaProperty(name="name", logicalType="string"),
+        SchemaProperty(
+            name="tags", logicalType="array", items=SchemaProperty(logicalType="string")
+        ),
     ],
 )
 def test_is_composite_should_not_pass_when_property_holds_no_objects(prop):
@@ -96,12 +105,12 @@ def test_is_composite_should_not_pass_when_property_holds_no_objects(prop):
 
 def test_children_should_return_nested_properties():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(name="age", logicalType="integer"),
-            Property(name="city", logicalType="string"),
+            SchemaProperty(name="age", logicalType="integer"),
+            SchemaProperty(name="city", logicalType="string"),
         ],
     )
 
@@ -116,7 +125,7 @@ def test_children_should_return_nested_properties():
 
 def test_children_should_be_empty_when_property_is_not_nested():
     # Arrange
-    prop = Property(name="name", logicalType="string")
+    prop = SchemaProperty(name="name", logicalType="string")
 
     # Act
     result = prop.children()
@@ -129,12 +138,12 @@ def test_children_should_be_empty_when_property_is_not_nested():
 
 def test_children_should_go_through_arrays():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="friends",
         logicalType="array",
-        items=Property(
+        items=SchemaProperty(
             logicalType="object",
-            properties=[Property(name="name", logicalType="string")],
+            properties=[SchemaProperty(name="name", logicalType="string")],
         ),
     )
 
@@ -149,14 +158,14 @@ def test_children_should_go_through_arrays():
 
 def test_children_should_go_through_maps():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="attributes",
         logicalType="map",
         map=Map(
-            key=Property(logicalType="string"),
-            value=Property(
+            key=SchemaProperty(logicalType="string"),
+            value=SchemaProperty(
                 logicalType="object",
-                properties=[Property(name="color", logicalType="string")],
+                properties=[SchemaProperty(name="color", logicalType="string")],
             ),
         ),
     )
@@ -172,10 +181,10 @@ def test_children_should_go_through_maps():
 
 def test_child_should_return_child_by_name():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act
@@ -189,10 +198,10 @@ def test_child_should_return_child_by_name():
 
 def test_child_should_ignore_case():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="Age", logicalType="integer")],
+        properties=[SchemaProperty(name="Age", logicalType="integer")],
     )
 
     # Act
@@ -206,7 +215,7 @@ def test_child_should_ignore_case():
 
 def test_child_should_return_none_when_child_does_not_exist():
     # Arrange
-    prop = Property(name="profile", logicalType="object", properties=[])
+    prop = SchemaProperty(name="profile", logicalType="object", properties=[])
 
     # Act
     result = prop.child("age")
@@ -217,14 +226,14 @@ def test_child_should_return_none_when_child_does_not_exist():
 
 def test_getitem_should_return_property_at_path():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(
+            SchemaProperty(
                 name="address",
                 logicalType="object",
-                properties=[Property(name="city", logicalType="string")],
+                properties=[SchemaProperty(name="city", logicalType="string")],
             )
         ],
     )
@@ -240,14 +249,14 @@ def test_getitem_should_return_property_at_path():
 
 def test_getitem_should_accept_sequence_of_names():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(
+            SchemaProperty(
                 name="address",
                 logicalType="object",
-                properties=[Property(name="city", logicalType="string")],
+                properties=[SchemaProperty(name="city", logicalType="string")],
             )
         ],
     )
@@ -263,7 +272,7 @@ def test_getitem_should_accept_sequence_of_names():
 
 def test_getitem_should_raise_property_not_found_when_path_does_not_exist():
     # Arrange
-    prop = Property(name="profile", logicalType="object", properties=[])
+    prop = SchemaProperty(name="profile", logicalType="object", properties=[])
 
     # Act / Assert
     with pytest.raises(PropertyNotFoundError, match="Property `address.city` not found."):
@@ -272,10 +281,10 @@ def test_getitem_should_raise_property_not_found_when_path_does_not_exist():
 
 def test_contains_should_pass_when_path_exists():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act / Assert
@@ -284,10 +293,10 @@ def test_contains_should_pass_when_path_exists():
 
 def test_contains_should_not_pass_when_path_does_not_exist():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act / Assert
@@ -296,10 +305,10 @@ def test_contains_should_not_pass_when_path_does_not_exist():
 
 def test_add_should_append_child():
     # Arrange
-    prop = Property(name="profile", logicalType="object")
+    prop = SchemaProperty(name="profile", logicalType="object")
 
     # Act
-    prop.add(Property(name="age", logicalType="integer"))
+    prop.add(SchemaProperty(name="age", logicalType="integer"))
 
     # Assert
     actual = [child.name for child in prop.children()]
@@ -309,10 +318,10 @@ def test_add_should_append_child():
 
 def test_add_should_return_same_property():
     # Arrange
-    prop = Property(name="profile", logicalType="object")
+    prop = SchemaProperty(name="profile", logicalType="object")
 
     # Act
-    result = prop.add(Property(name="age", logicalType="integer"))
+    result = prop.add(SchemaProperty(name="age", logicalType="integer"))
 
     # Assert
     assert result is prop
@@ -320,10 +329,12 @@ def test_add_should_return_same_property():
 
 def test_add_should_add_child_to_array_elements():
     # Arrange
-    prop = Property(name="friends", logicalType="array", items=Property(logicalType="object"))
+    prop = SchemaProperty(
+        name="friends", logicalType="array", items=SchemaProperty(logicalType="object")
+    )
 
     # Act
-    prop.add(Property(name="name", logicalType="string"))
+    prop.add(SchemaProperty(name="name", logicalType="string"))
 
     # Assert
     actual = [child.name for child in prop.items.properties]
@@ -333,14 +344,16 @@ def test_add_should_add_child_to_array_elements():
 
 def test_add_should_add_child_to_map_values():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="attributes",
         logicalType="map",
-        map=Map(key=Property(logicalType="string"), value=Property(logicalType="object")),
+        map=Map(
+            key=SchemaProperty(logicalType="string"), value=SchemaProperty(logicalType="object")
+        ),
     )
 
     # Act
-    prop.add(Property(name="color", logicalType="string"))
+    prop.add(SchemaProperty(name="color", logicalType="string"))
 
     # Assert
     actual = [child.name for child in prop.map.value.properties]
@@ -350,34 +363,34 @@ def test_add_should_add_child_to_map_values():
 
 def test_add_should_raise_schema_error_when_property_cannot_hold_children():
     # Arrange
-    prop = Property(name="name", logicalType="string")
+    prop = SchemaProperty(name="name", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
-        prop.add(Property(name="first", logicalType="string"))
+        prop.add(SchemaProperty(name="first", logicalType="string"))
 
 
 def test_add_should_raise_schema_error_when_name_exists_ignoring_case():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act / Assert
     with pytest.raises(SchemaError):
-        prop.add(Property(name="AGE", logicalType="string"))
+        prop.add(SchemaProperty(name="AGE", logicalType="string"))
 
 
 def test_remove_should_remove_child():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(name="age", logicalType="integer"),
-            Property(name="city", logicalType="string"),
+            SchemaProperty(name="age", logicalType="integer"),
+            SchemaProperty(name="city", logicalType="string"),
         ],
     )
 
@@ -392,10 +405,10 @@ def test_remove_should_remove_child():
 
 def test_remove_should_return_same_property():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act
@@ -407,10 +420,10 @@ def test_remove_should_return_same_property():
 
 def test_remove_should_ignore_case():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="Age", logicalType="integer")],
+        properties=[SchemaProperty(name="Age", logicalType="integer")],
     )
 
     # Act
@@ -424,14 +437,14 @@ def test_remove_should_ignore_case():
 
 def test_remove_should_remove_child_of_array_elements():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="friends",
         logicalType="array",
-        items=Property(
+        items=SchemaProperty(
             logicalType="object",
             properties=[
-                Property(name="name", logicalType="string"),
-                Property(name="email", logicalType="string"),
+                SchemaProperty(name="name", logicalType="string"),
+                SchemaProperty(name="email", logicalType="string"),
             ],
         ),
     )
@@ -447,7 +460,7 @@ def test_remove_should_remove_child_of_array_elements():
 
 def test_remove_should_raise_property_not_found_when_child_does_not_exist():
     # Arrange
-    prop = Property(name="profile", logicalType="object", properties=[])
+    prop = SchemaProperty(name="profile", logicalType="object", properties=[])
 
     # Act / Assert
     with pytest.raises(PropertyNotFoundError):
@@ -456,7 +469,7 @@ def test_remove_should_raise_property_not_found_when_child_does_not_exist():
 
 def test_rename_should_change_name():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act
     result = prop.rename("years")
@@ -475,10 +488,10 @@ def test_rename_should_change_name():
 
 def test_clone_should_copy_property():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act
@@ -496,10 +509,10 @@ def test_clone_should_copy_property():
 
 def test_clone_should_be_independent_from_original():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
-        properties=[Property(name="age", logicalType="integer")],
+        properties=[SchemaProperty(name="age", logicalType="integer")],
     )
 
     # Act
@@ -514,7 +527,7 @@ def test_clone_should_be_independent_from_original():
 
 def test_cast_should_change_logical_type():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act
     result = prop.cast("string")
@@ -533,7 +546,7 @@ def test_cast_should_change_logical_type():
 
 def test_cast_should_drop_physical_type():
     # Arrange
-    prop = Property(name="age", logicalType="integer", physicalType="int")
+    prop = SchemaProperty(name="age", logicalType="integer", physicalType="int")
 
     # Act
     prop.cast("string")
@@ -546,7 +559,7 @@ def test_cast_should_drop_physical_type():
 
 def test_cast_should_store_logical_type_value():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act
     result = prop.cast("string")
@@ -557,7 +570,7 @@ def test_cast_should_store_logical_type_value():
 
 def test_cast_should_raise_schema_error_when_logical_type_is_unknown():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -566,7 +579,7 @@ def test_cast_should_raise_schema_error_when_logical_type_is_unknown():
 
 def test_to_type_should_change_type():
     # Arrange
-    prop = Property(name="active", logicalType="string")
+    prop = SchemaProperty(name="active", logicalType="string")
 
     # Act
     result = prop.to_type("boolean")
@@ -579,7 +592,7 @@ def test_to_type_should_change_type():
 
 def test_to_type_should_return_same_property():
     # Arrange
-    prop = Property(name="active", logicalType="string")
+    prop = SchemaProperty(name="active", logicalType="string")
 
     # Act
     result = prop.to_type("boolean")
@@ -590,7 +603,7 @@ def test_to_type_should_return_same_property():
 
 def test_to_type_should_drop_physical_type():
     # Arrange
-    prop = Property(name="age", logicalType="integer", physicalType="int")
+    prop = SchemaProperty(name="age", logicalType="integer", physicalType="int")
 
     # Act
     result = prop.to_type("string")
@@ -603,7 +616,7 @@ def test_to_type_should_drop_physical_type():
 
 def test_to_type_should_drop_type_options():
     # Arrange
-    prop = Property(name="code", logicalType="string", logicalTypeOptions={"maxLength": 3})
+    prop = SchemaProperty(name="code", logicalType="string", logicalTypeOptions={"maxLength": 3})
 
     # Act
     result = prop.to_type("string")
@@ -616,7 +629,7 @@ def test_to_type_should_drop_type_options():
 
 def test_to_type_should_drop_conventions():
     # Arrange
-    prop = Property(name="hash", logicalType="string", binary=True, typeSize=16)
+    prop = SchemaProperty(name="hash", logicalType="string", binary=True, typeSize=16)
 
     # Act
     result = prop.to_type("string")
@@ -629,10 +642,10 @@ def test_to_type_should_drop_conventions():
 
 def test_to_type_should_drop_nested_properties():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="address",
         logicalType="object",
-        properties=[Property(name="city", logicalType="string")],
+        properties=[SchemaProperty(name="city", logicalType="string")],
     )
 
     # Act
@@ -646,10 +659,10 @@ def test_to_type_should_drop_nested_properties():
 
 def test_to_type_should_drop_items():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="tags",
         logicalType="array",
-        items=Property(logicalType="string"),
+        items=SchemaProperty(logicalType="string"),
     )
 
     # Act
@@ -663,10 +676,12 @@ def test_to_type_should_drop_items():
 
 def test_to_type_should_drop_map():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="labels",
         logicalType="map",
-        map=Map(key=Property(logicalType="string"), value=Property(logicalType="string")),
+        map=Map(
+            key=SchemaProperty(logicalType="string"), value=SchemaProperty(logicalType="string")
+        ),
     )
 
     # Act
@@ -680,7 +695,7 @@ def test_to_type_should_drop_map():
 
 def test_to_type_should_drop_vendor_custom_property():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="email",
         logicalType="string",
         customProperties=[{"property": "avro.java.string", "value": "String", "vendor": "avro"}],
@@ -697,7 +712,7 @@ def test_to_type_should_drop_vendor_custom_property():
 
 def test_to_type_should_drop_default():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="score",
         logicalType="integer",
         customProperties=[{"property": "default", "value": 0}],
@@ -714,7 +729,7 @@ def test_to_type_should_drop_default():
 
 def test_to_type_should_keep_documentation():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="id",
         logicalType="string",
         description="User id",
@@ -737,7 +752,7 @@ def test_to_type_should_keep_documentation():
 
 def test_to_type_should_keep_constraints():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="id",
         logicalType="string",
         required=True,
@@ -762,7 +777,7 @@ def test_to_type_should_keep_constraints():
 
 def test_to_type_should_keep_custom_property_without_vendor():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="id",
         logicalType="integer",
         customProperties=[{"property": "order", "value": "descending"}],
@@ -783,7 +798,7 @@ def test_to_type_should_keep_custom_property_without_vendor():
 
 def test_to_type_should_keep_type_name_with_namespace():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="status",
         logicalType="integer",
         typeName="Status",
@@ -808,7 +823,7 @@ def test_to_type_should_keep_type_name_with_namespace():
 
 def test_to_integer_should_write_i32_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_integer()
@@ -825,7 +840,7 @@ def test_to_integer_should_write_i32_format():
 
 def test_to_int128_should_write_i128_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_int128()
@@ -842,7 +857,7 @@ def test_to_int128_should_write_i128_format():
 
 def test_to_uint8_should_write_u8_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_uint8()
@@ -859,7 +874,7 @@ def test_to_uint8_should_write_u8_format():
 
 def test_to_uint16_should_write_u16_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_uint16()
@@ -876,7 +891,7 @@ def test_to_uint16_should_write_u16_format():
 
 def test_to_uint32_should_write_u32_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_uint32()
@@ -893,7 +908,7 @@ def test_to_uint32_should_write_u32_format():
 
 def test_to_uint64_should_write_u64_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_uint64()
@@ -910,7 +925,7 @@ def test_to_uint64_should_write_u64_format():
 
 def test_to_uint128_should_write_u128_format():
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_uint128()
@@ -927,7 +942,7 @@ def test_to_uint128_should_write_u128_format():
 
 def test_to_number_should_write_f32_format():
     # Arrange
-    prop = Property(name="score", logicalType="string")
+    prop = SchemaProperty(name="score", logicalType="string")
 
     # Act
     result = prop.to_number()
@@ -944,7 +959,7 @@ def test_to_number_should_write_f32_format():
 
 def test_to_time_should_write_micros():
     # Arrange
-    prop = Property(name="opens_at", logicalType="string")
+    prop = SchemaProperty(name="opens_at", logicalType="string")
 
     # Act
     result = prop.to_time()
@@ -961,7 +976,7 @@ def test_to_time_should_write_micros():
 
 def test_to_timestamp_should_write_micros_with_timezone():
     # Arrange
-    prop = Property(name="created_at", logicalType="string")
+    prop = SchemaProperty(name="created_at", logicalType="string")
 
     # Act
     result = prop.to_timestamp()
@@ -979,7 +994,7 @@ def test_to_timestamp_should_write_micros_with_timezone():
 
 def test_to_timestamp_ntz_should_write_micros_without_timezone():
     # Arrange
-    prop = Property(name="created_at", logicalType="string")
+    prop = SchemaProperty(name="created_at", logicalType="string")
 
     # Act
     result = prop.to_timestamp_ntz()
@@ -997,7 +1012,7 @@ def test_to_timestamp_ntz_should_write_micros_without_timezone():
 
 def test_to_decimal_should_default_to_ten_digits_without_scale():
     # Arrange
-    prop = Property(name="price", logicalType="string")
+    prop = SchemaProperty(name="price", logicalType="string")
 
     # Act
     result = prop.to_decimal()
@@ -1017,7 +1032,7 @@ def test_to_decimal_should_default_to_ten_digits_without_scale():
 
 def test_to_decimal_should_write_given_digits():
     # Arrange
-    prop = Property(name="price", logicalType="string")
+    prop = SchemaProperty(name="price", logicalType="string")
 
     # Act
     result = prop.to_decimal(precision=12, scale=2)
@@ -1037,7 +1052,7 @@ def test_to_decimal_should_write_given_digits():
 
 def test_to_object_should_start_without_properties():
     # Arrange
-    prop = Property(name="address", logicalType="string")
+    prop = SchemaProperty(name="address", logicalType="string")
 
     # Act
     result = prop.to_object()
@@ -1050,7 +1065,7 @@ def test_to_object_should_start_without_properties():
 
 def test_to_array_should_default_items_to_string():
     # Arrange
-    prop = Property(name="tags", logicalType="string")
+    prop = SchemaProperty(name="tags", logicalType="string")
 
     # Act
     result = prop.to_array()
@@ -1067,7 +1082,7 @@ def test_to_array_should_default_items_to_string():
 
 def test_to_array_should_set_items_to_given_type():
     # Arrange
-    prop = Property(name="scores", logicalType="string")
+    prop = SchemaProperty(name="scores", logicalType="string")
 
     # Act
     result = prop.to_array(of="int32")
@@ -1084,7 +1099,7 @@ def test_to_array_should_set_items_to_given_type():
 
 def test_to_map_should_default_entries_to_string():
     # Arrange
-    prop = Property(name="labels", logicalType="string")
+    prop = SchemaProperty(name="labels", logicalType="string")
 
     # Act
     result = prop.to_map()
@@ -1104,7 +1119,7 @@ def test_to_map_should_default_entries_to_string():
 
 def test_to_map_should_set_keys_to_given_type():
     # Arrange
-    prop = Property(name="labels", logicalType="string")
+    prop = SchemaProperty(name="labels", logicalType="string")
 
     # Act
     result = prop.to_map(key="int32")
@@ -1124,7 +1139,7 @@ def test_to_map_should_set_keys_to_given_type():
 
 def test_to_map_should_set_values_to_given_type():
     # Arrange
-    prop = Property(name="labels", logicalType="string")
+    prop = SchemaProperty(name="labels", logicalType="string")
 
     # Act
     result = prop.to_map(value="int32")
@@ -1144,7 +1159,7 @@ def test_to_map_should_set_values_to_given_type():
 
 def test_to_vector_should_write_element_type_with_dimensions():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act
     result = prop.to_vector(of="bfloat16", dimensions=1536)
@@ -1161,7 +1176,7 @@ def test_to_vector_should_write_element_type_with_dimensions():
 
 def test_to_vector_should_write_float32_element_type_when_none_is_given():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act
     result = prop.to_vector(dimensions=1536)
@@ -1178,7 +1193,7 @@ def test_to_vector_should_write_float32_element_type_when_none_is_given():
 
 def test_to_vector_should_raise_schema_error_when_element_type_is_unknown():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1187,7 +1202,7 @@ def test_to_vector_should_raise_schema_error_when_element_type_is_unknown():
 
 def test_to_vector_should_raise_schema_error_when_dimensions_are_not_given():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1197,7 +1212,7 @@ def test_to_vector_should_raise_schema_error_when_dimensions_are_not_given():
 @pytest.mark.parametrize("dimensions", [0, -1])
 def test_to_vector_should_raise_schema_error_when_dimensions_are_below_one(dimensions):
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1218,7 +1233,7 @@ def test_to_vector_should_raise_schema_error_when_dimensions_are_below_one(dimen
 )
 def test_to_type_should_accept_tiozin_logical_type(type_name, format):
     # Arrange
-    prop = Property(name="age", logicalType="string")
+    prop = SchemaProperty(name="age", logicalType="string")
 
     # Act
     result = prop.to_type(type_name)
@@ -1235,7 +1250,7 @@ def test_to_type_should_accept_tiozin_logical_type(type_name, format):
 
 def test_to_type_should_turn_number_into_decimal_when_precision_is_given():
     # Arrange
-    prop = Property(name="price", logicalType="string")
+    prop = SchemaProperty(name="price", logicalType="string")
 
     # Act
     result = prop.to_type("number", precision=12)
@@ -1255,7 +1270,7 @@ def test_to_type_should_turn_number_into_decimal_when_precision_is_given():
 
 def test_to_type_should_turn_number_into_decimal_when_scale_is_given():
     # Arrange
-    prop = Property(name="price", logicalType="string")
+    prop = SchemaProperty(name="price", logicalType="string")
 
     # Act
     result = prop.to_type("number", scale=2)
@@ -1275,7 +1290,7 @@ def test_to_type_should_turn_number_into_decimal_when_scale_is_given():
 
 def test_to_type_should_turn_varchar_into_unbounded_string_when_length_is_not_given():
     # Arrange
-    prop = Property(name="code", logicalType="integer")
+    prop = SchemaProperty(name="code", logicalType="integer")
 
     # Act
     result = prop.to_type("varchar")
@@ -1291,7 +1306,7 @@ def test_to_type_should_turn_varchar_into_unbounded_string_when_length_is_not_gi
 
 def test_to_type_should_pass_length_to_varchar():
     # Arrange
-    prop = Property(name="code", logicalType="integer")
+    prop = SchemaProperty(name="code", logicalType="integer")
 
     # Act
     result = prop.to_type("varchar", length=3)
@@ -1308,7 +1323,7 @@ def test_to_type_should_pass_length_to_varchar():
 
 def test_to_type_should_write_char_of_length_one():
     # Arrange
-    prop = Property(name="grade", logicalType="integer")
+    prop = SchemaProperty(name="grade", logicalType="integer")
 
     # Act
     result = prop.to_type("char")
@@ -1325,7 +1340,7 @@ def test_to_type_should_write_char_of_length_one():
 
 def test_to_type_should_pass_size_to_fixed():
     # Arrange
-    prop = Property(name="hash", logicalType="integer")
+    prop = SchemaProperty(name="hash", logicalType="integer")
 
     # Act
     result = prop.to_type("fixed", size=16)
@@ -1345,7 +1360,7 @@ def test_to_type_should_pass_size_to_fixed():
 
 def test_to_type_should_pass_time_unit_to_timestamp_ntz():
     # Arrange
-    prop = Property(name="created_at", logicalType="string")
+    prop = SchemaProperty(name="created_at", logicalType="string")
 
     # Act
     result = prop.to_type("timestamp_ntz", time_unit="millis")
@@ -1363,7 +1378,7 @@ def test_to_type_should_pass_time_unit_to_timestamp_ntz():
 
 def test_to_type_should_pass_time_unit_to_time():
     # Arrange
-    prop = Property(name="opens_at", logicalType="string")
+    prop = SchemaProperty(name="opens_at", logicalType="string")
 
     # Act
     result = prop.to_type("time", time_unit="nanos")
@@ -1380,7 +1395,7 @@ def test_to_type_should_pass_time_unit_to_time():
 
 def test_to_type_should_pass_element_type_to_vector():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act
     result = prop.to_type("vector", of="bfloat16", dimensions=3)
@@ -1397,7 +1412,7 @@ def test_to_type_should_pass_element_type_to_vector():
 
 def test_to_type_should_pass_dimensions_to_vector():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act
     result = prop.to_type("vector", dimensions=3)
@@ -1414,7 +1429,7 @@ def test_to_type_should_pass_dimensions_to_vector():
 
 def test_to_type_should_raise_schema_error_when_type_is_unknown():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1423,7 +1438,7 @@ def test_to_type_should_raise_schema_error_when_type_is_unknown():
 
 def test_to_type_should_raise_schema_error_when_fixed_has_no_size():
     # Arrange
-    prop = Property(name="hash", logicalType="integer")
+    prop = SchemaProperty(name="hash", logicalType="integer")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1432,7 +1447,7 @@ def test_to_type_should_raise_schema_error_when_fixed_has_no_size():
 
 def test_to_type_should_raise_schema_error_when_vector_has_no_dimensions():
     # Arrange
-    prop = Property(name="embedding", logicalType="string")
+    prop = SchemaProperty(name="embedding", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1441,7 +1456,7 @@ def test_to_type_should_raise_schema_error_when_vector_has_no_dimensions():
 
 def test_to_type_should_raise_type_error_when_argument_does_not_apply():
     # Arrange
-    prop = Property(name="x")
+    prop = SchemaProperty(name="x")
 
     # Act / Assert
     with pytest.raises(TypeError):
@@ -1450,7 +1465,7 @@ def test_to_type_should_raise_type_error_when_argument_does_not_apply():
 
 def test_to_type_should_raise_type_error_when_char_has_length():
     # Arrange
-    prop = Property(name="grade", logicalType="integer")
+    prop = SchemaProperty(name="grade", logicalType="integer")
 
     # Act / Assert
     with pytest.raises(TypeError):
@@ -1459,7 +1474,7 @@ def test_to_type_should_raise_type_error_when_char_has_length():
 
 def test_to_type_should_raise_schema_error_when_precision_is_zero():
     # Arrange
-    prop = Property(name="price", logicalType="string")
+    prop = SchemaProperty(name="price", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1486,7 +1501,7 @@ def test_to_type_should_raise_schema_error_when_precision_is_zero():
 )
 def test_to_type_should_raise_schema_error_when_argument_is_invalid(type, arguments):
     # Arrange
-    prop = Property(name="code", logicalType="string")
+    prop = SchemaProperty(name="code", logicalType="string")
 
     # Act / Assert
     with pytest.raises(SchemaError):
@@ -1516,7 +1531,7 @@ def test_to_type_should_raise_schema_error_when_argument_is_invalid(type, argume
 )
 def test_to_type_should_leave_property_unchanged_when_argument_is_invalid(type, arguments):
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="code",
         description="Customer code",
         logicalType="string",
@@ -1541,80 +1556,119 @@ def test_to_type_should_leave_property_unchanged_when_argument_is_invalid(type, 
 @pytest.mark.parametrize(
     "builder, expected",
     [
-        (Property.of_string, {"logicalType": "string"}),
-        (Property.of_integer, {"logicalType": "integer"}),
-        (Property.of_number, {"logicalType": "number"}),
-        (Property.of_boolean, {"logicalType": "boolean"}),
-        (Property.of_date, {"logicalType": "date"}),
-        (Property.of_timestamp, {"logicalType": "timestamp"}),
-        (Property.of_time, {"logicalType": "time"}),
-        (Property.of_object, {"logicalType": "object"}),
+        (SchemaProperty.of_string, {"logicalType": "string"}),
+        (SchemaProperty.of_integer, {"logicalType": "integer"}),
+        (SchemaProperty.of_number, {"logicalType": "number"}),
+        (SchemaProperty.of_boolean, {"logicalType": "boolean"}),
+        (SchemaProperty.of_date, {"logicalType": "date"}),
+        (SchemaProperty.of_timestamp, {"logicalType": "timestamp"}),
+        (SchemaProperty.of_time, {"logicalType": "time"}),
+        (SchemaProperty.of_object, {"logicalType": "object"}),
         (
-            Property.of_time_millis,
+            SchemaProperty.of_time_millis,
             {
                 "logicalType": "time",
                 "customProperties": [{"property": "timeUnit", "value": "millis"}],
             },
         ),
         (
-            Property.of_time_micros,
+            SchemaProperty.of_time_micros,
             {
                 "logicalType": "time",
                 "customProperties": [{"property": "timeUnit", "value": "micros"}],
             },
         ),
         (
-            Property.of_time_nanos,
+            SchemaProperty.of_time_nanos,
             {
                 "logicalType": "time",
                 "customProperties": [{"property": "timeUnit", "value": "nanos"}],
             },
         ),
         (
-            Property.of_timestamp_millis,
+            SchemaProperty.of_timestamp_millis,
             {
                 "logicalType": "timestamp",
                 "customProperties": [{"property": "timeUnit", "value": "millis"}],
             },
         ),
         (
-            Property.of_timestamp_micros,
+            SchemaProperty.of_timestamp_micros,
             {
                 "logicalType": "timestamp",
                 "customProperties": [{"property": "timeUnit", "value": "micros"}],
             },
         ),
         (
-            Property.of_timestamp_nanos,
+            SchemaProperty.of_timestamp_nanos,
             {
                 "logicalType": "timestamp",
                 "customProperties": [{"property": "timeUnit", "value": "nanos"}],
             },
         ),
         (
-            Property.of_timestamp_ntz,
+            SchemaProperty.of_timestamp_ntz,
             {"logicalType": "timestamp", "logicalTypeOptions": {"timezone": False}},
         ),
-        (Property.of_int8, {"logicalType": "integer", "logicalTypeOptions": {"format": "i8"}}),
-        (Property.of_int16, {"logicalType": "integer", "logicalTypeOptions": {"format": "i16"}}),
-        (Property.of_int32, {"logicalType": "integer", "logicalTypeOptions": {"format": "i32"}}),
-        (Property.of_int64, {"logicalType": "integer", "logicalTypeOptions": {"format": "i64"}}),
-        (Property.of_int128, {"logicalType": "integer", "logicalTypeOptions": {"format": "i128"}}),
-        (Property.of_uint8, {"logicalType": "integer", "logicalTypeOptions": {"format": "u8"}}),
-        (Property.of_uint16, {"logicalType": "integer", "logicalTypeOptions": {"format": "u16"}}),
-        (Property.of_uint32, {"logicalType": "integer", "logicalTypeOptions": {"format": "u32"}}),
-        (Property.of_uint64, {"logicalType": "integer", "logicalTypeOptions": {"format": "u64"}}),
-        (Property.of_uint128, {"logicalType": "integer", "logicalTypeOptions": {"format": "u128"}}),
-        (Property.of_float32, {"logicalType": "number", "logicalTypeOptions": {"format": "f32"}}),
-        (Property.of_float64, {"logicalType": "number", "logicalTypeOptions": {"format": "f64"}}),
-        (Property.of_uuid, {"logicalType": "string", "logicalTypeOptions": {"format": "uuid"}}),
-        (Property.of_varchar, {"logicalType": "string"}),
         (
-            Property.of_char,
+            SchemaProperty.of_int8,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "i8"}},
+        ),
+        (
+            SchemaProperty.of_int16,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "i16"}},
+        ),
+        (
+            SchemaProperty.of_int32,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "i32"}},
+        ),
+        (
+            SchemaProperty.of_int64,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+        ),
+        (
+            SchemaProperty.of_int128,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "i128"}},
+        ),
+        (
+            SchemaProperty.of_uint8,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "u8"}},
+        ),
+        (
+            SchemaProperty.of_uint16,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "u16"}},
+        ),
+        (
+            SchemaProperty.of_uint32,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "u32"}},
+        ),
+        (
+            SchemaProperty.of_uint64,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "u64"}},
+        ),
+        (
+            SchemaProperty.of_uint128,
+            {"logicalType": "integer", "logicalTypeOptions": {"format": "u128"}},
+        ),
+        (
+            SchemaProperty.of_float32,
+            {"logicalType": "number", "logicalTypeOptions": {"format": "f32"}},
+        ),
+        (
+            SchemaProperty.of_float64,
+            {"logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+        ),
+        (
+            SchemaProperty.of_uuid,
+            {"logicalType": "string", "logicalTypeOptions": {"format": "uuid"}},
+        ),
+        (SchemaProperty.of_varchar, {"logicalType": "string"}),
+        (
+            SchemaProperty.of_char,
             {"logicalType": "string", "logicalTypeOptions": {"minLength": 1, "maxLength": 1}},
         ),
         (
-            Property.of_binary,
+            SchemaProperty.of_binary,
             {"logicalType": "string", "customProperties": [{"property": "binary", "value": True}]},
         ),
     ],
@@ -1630,7 +1684,7 @@ def test_of_type_should_build_property_of_its_type(builder, expected):
 
 def test_of_type_should_set_attributes():
     # Act
-    result = Property.of_decimal(10, 2, description="Order price")
+    result = SchemaProperty.of_decimal(10, 2, description="Order price")
 
     # Assert
     actual = result.model_dump(mode="json", exclude_unset=True)
@@ -1647,7 +1701,7 @@ def test_of_type_should_set_attributes():
 
 def test_with_options_should_prefer_options_over_logical_type_options_over_current_options():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         logicalType="integer",
         logicalTypeOptions={"format": "i32", "minimum": 0, "maximum": 10, "multipleOf": 1},
     )
@@ -1664,7 +1718,7 @@ def test_with_options_should_prefer_options_over_logical_type_options_over_curre
 
 def test_with_options_should_ignore_options_given_as_none():
     # Arrange
-    prop = Property(logicalType="integer", logicalTypeOptions={"minimum": 0})
+    prop = SchemaProperty(logicalType="integer", logicalTypeOptions={"minimum": 0})
 
     # Act
     prop.with_options({"maximum": 20}, minimum=None)
@@ -1677,7 +1731,7 @@ def test_with_options_should_ignore_options_given_as_none():
 
 def test_with_options_should_leave_property_unchanged_when_no_option_is_given():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act
     prop.with_options(None, minimum=None)
@@ -1690,7 +1744,7 @@ def test_with_options_should_leave_property_unchanged_when_no_option_is_given():
 
 def test_require_should_mark_property_as_required():
     # Arrange
-    prop = Property(name="age", logicalType="integer")
+    prop = SchemaProperty(name="age", logicalType="integer")
 
     # Act
     result = prop.require()
@@ -1709,7 +1763,7 @@ def test_require_should_mark_property_as_required():
 
 def test_optional_should_mark_property_as_optional():
     # Arrange
-    prop = Property(name="age", logicalType="integer", required=True)
+    prop = SchemaProperty(name="age", logicalType="integer", required=True)
 
     # Act
     result = prop.optional()
@@ -1728,16 +1782,16 @@ def test_optional_should_mark_property_as_optional():
 
 def test_flatten_should_return_descendants_by_path():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(
+            SchemaProperty(
                 name="address",
                 logicalType="object",
-                properties=[Property(name="city", logicalType="string")],
+                properties=[SchemaProperty(name="city", logicalType="string")],
             ),
-            Property(name="age", logicalType="integer"),
+            SchemaProperty(name="age", logicalType="integer"),
         ],
     )
 
@@ -1752,26 +1806,26 @@ def test_flatten_should_return_descendants_by_path():
 
 def test_flatten_should_go_through_arrays_and_maps():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(
+            SchemaProperty(
                 name="friends",
                 logicalType="array",
-                items=Property(
+                items=SchemaProperty(
                     logicalType="object",
-                    properties=[Property(name="name", logicalType="string")],
+                    properties=[SchemaProperty(name="name", logicalType="string")],
                 ),
             ),
-            Property(
+            SchemaProperty(
                 name="attributes",
                 logicalType="map",
                 map=Map(
-                    key=Property(logicalType="string"),
-                    value=Property(
+                    key=SchemaProperty(logicalType="string"),
+                    value=SchemaProperty(
                         logicalType="object",
-                        properties=[Property(name="color", logicalType="string")],
+                        properties=[SchemaProperty(name="color", logicalType="string")],
                     ),
                 ),
             ),
@@ -1789,17 +1843,17 @@ def test_flatten_should_go_through_arrays_and_maps():
 
 def test_sort_should_sort_children_by_name_at_every_level():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(name="name", logicalType="string"),
-            Property(
+            SchemaProperty(name="name", logicalType="string"),
+            SchemaProperty(
                 name="Address",
                 logicalType="object",
                 properties=[
-                    Property(name="zip", logicalType="string"),
-                    Property(name="City", logicalType="string"),
+                    SchemaProperty(name="zip", logicalType="string"),
+                    SchemaProperty(name="City", logicalType="string"),
                 ],
             ),
         ],
@@ -1822,14 +1876,14 @@ def test_sort_should_sort_children_by_name_at_every_level():
 
 def test_normalize_field_names_should_rename_descendants_to_case():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="Profile",
         logicalType="object",
         properties=[
-            Property(
+            SchemaProperty(
                 name="HomeAddress",
                 logicalType="object",
-                properties=[Property(name="ZipCode", logicalType="string")],
+                properties=[SchemaProperty(name="ZipCode", logicalType="string")],
             )
         ],
     )
@@ -1853,12 +1907,12 @@ def test_normalize_field_names_should_rename_descendants_to_case():
 
 def test_normalize_field_names_should_raise_schema_error_when_siblings_collide():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="profile",
         logicalType="object",
         properties=[
-            Property(name="FirstName", logicalType="string"),
-            Property(name="first_name", logicalType="string"),
+            SchemaProperty(name="FirstName", logicalType="string"),
+            SchemaProperty(name="first_name", logicalType="string"),
         ],
     )
 
@@ -1870,12 +1924,12 @@ def test_normalize_field_names_should_raise_schema_error_when_siblings_collide()
 def test_has_unique_names_should_return_properties_when_names_are_unique():
     # Arrange
     properties = [
-        Property(name="age", logicalType="integer"),
-        Property(name="city", logicalType="string"),
+        SchemaProperty(name="age", logicalType="integer"),
+        SchemaProperty(name="city", logicalType="string"),
     ]
 
     # Act
-    result = Property.has_unique_names(properties)
+    result = SchemaProperty.has_unique_names(properties)
 
     # Assert
     assert result is properties
@@ -1883,16 +1937,16 @@ def test_has_unique_names_should_return_properties_when_names_are_unique():
 
 def test_has_unique_names_should_raise_schema_error_when_a_property_has_no_name():
     # Arrange
-    properties = [Property(logicalType="string")]
+    properties = [SchemaProperty(logicalType="string")]
 
     # Act / Assert
     with pytest.raises(SchemaError):
-        Property.has_unique_names(properties)
+        SchemaProperty.has_unique_names(properties)
 
 
 def test_property_should_default_to_spec_values():
     # Act
-    result = Property(name="id")
+    result = SchemaProperty(name="id")
 
     # Assert
     actual = (
@@ -1922,7 +1976,7 @@ def test_property_should_default_to_spec_values():
 
 def test_property_should_write_semantic_type_member_as_text():
     # Act
-    result = Property(name="amount", semanticType=SemanticType.MEASURE)
+    result = SchemaProperty(name="amount", semanticType=SemanticType.MEASURE)
 
     # Assert
     actual = result.to_yaml()
@@ -1946,7 +2000,7 @@ def test_property_should_write_semantic_type_member_as_text():
 )
 def test_property_should_read_options_of_its_logical_type(logical_type, options_type):
     # Act
-    result = Property(name="value", logicalType=logical_type, logicalTypeOptions={})
+    result = SchemaProperty(name="value", logicalType=logical_type, logicalTypeOptions={})
 
     # Assert
     assert type(result.logicalTypeOptions) is options_type
@@ -1955,7 +2009,7 @@ def test_property_should_read_options_of_its_logical_type(logical_type, options_
 @pytest.mark.parametrize("logical_type", ["boolean", "map", None])
 def test_property_should_accept_any_option_when_logical_type_has_no_options(logical_type):
     # Act
-    result = Property(
+    result = SchemaProperty(
         name="value",
         logicalType=logical_type,
         logicalTypeOptions={"precision": 3},
@@ -1991,7 +2045,7 @@ def test_property_should_accept_any_option_when_logical_type_has_no_options(logi
 )
 def test_model_dump_should_write_convention_field_as_custom_property(attributes, expected):
     # Arrange
-    prop = Property(name="field", **attributes)
+    prop = SchemaProperty(name="field", **attributes)
 
     # Act
     result = prop.model_dump(mode="json", exclude_unset=True)
@@ -2003,7 +2057,7 @@ def test_model_dump_should_write_convention_field_as_custom_property(attributes,
 
 def test_model_dump_should_write_convention_fields_first_in_their_order():
     # Arrange
-    prop = Property(
+    prop = SchemaProperty(
         name="price",
         logicalType="number",
         scale=2,
@@ -2026,7 +2080,7 @@ def test_model_dump_should_write_convention_fields_first_in_their_order():
 
 def test_model_dump_should_not_write_convention_fields_that_are_not_set():
     # Arrange
-    prop = Property(name="price", logicalType="number")
+    prop = SchemaProperty(name="price", logicalType="number")
 
     # Act
     result = prop.model_dump(mode="json", exclude_unset=True)
@@ -2039,7 +2093,7 @@ def test_model_dump_should_not_write_convention_fields_that_are_not_set():
 
 def test_model_dump_should_not_write_convention_fields_when_custom_properties_are_excluded():
     # Arrange
-    prop = Property(name="price", logicalType="number", precision=10)
+    prop = SchemaProperty(name="price", logicalType="number", precision=10)
 
     # Act
     result = prop.model_dump(mode="json", exclude_unset=True, exclude={"customProperties"})
@@ -2052,7 +2106,7 @@ def test_model_dump_should_not_write_convention_fields_when_custom_properties_ar
 
 def test_property_should_take_convention_field_from_custom_property():
     # Act
-    result = Property(
+    result = SchemaProperty(
         name="price",
         logicalType="number",
         customProperties=[{"property": "precision", "value": 10}],
@@ -2072,14 +2126,14 @@ def test_property_should_take_convention_field_from_custom_property():
 
 def test_property_should_read_back_convention_field_it_wrote():
     # Arrange
-    written = Property(
+    written = SchemaProperty(
         name="at",
         logicalType="timestamp",
         timeUnit="millis",
     ).model_dump(mode="json", exclude_unset=True)
 
     # Act
-    result = Property.model_validate(written)
+    result = SchemaProperty.model_validate(written)
 
     # Assert
     actual = result.timeUnit
@@ -2098,7 +2152,7 @@ def test_property_should_read_back_convention_field_it_wrote():
 )
 def test_property_should_keep_custom_property_with_more_than_name_and_value(custom_property):
     # Act
-    result = Property(name="price", logicalType="number", customProperties=[custom_property])
+    result = SchemaProperty(name="price", logicalType="number", customProperties=[custom_property])
 
     # Assert
     actual = (
@@ -2114,7 +2168,7 @@ def test_property_should_keep_custom_property_with_more_than_name_and_value(cust
 
 def test_property_should_prefer_convention_field_over_custom_property():
     # Act
-    result = Property(
+    result = SchemaProperty(
         name="price",
         logicalType="number",
         precision=12,
@@ -2130,19 +2184,19 @@ def test_property_should_prefer_convention_field_over_custom_property():
 def test_property_should_raise_model_error_when_logical_type_is_unknown():
     # Act / Assert
     with pytest.raises(ModelError):
-        Property(name="code", logicalType="varchar")
+        SchemaProperty(name="code", logicalType="varchar")
 
 
 def test_property_should_raise_model_error_when_option_belongs_to_another_type():
     # Act / Assert
     with pytest.raises(ModelError):
-        Property(name="code", logicalType="string", logicalTypeOptions={"minimum": 1})
+        SchemaProperty(name="code", logicalType="string", logicalTypeOptions={"minimum": 1})
 
 
 def test_property_should_raise_schema_error_when_relationship_has_from():
     # Act / Assert
     with pytest.raises(SchemaError, match="A property relationship cannot have `from`"):
-        Property(
+        SchemaProperty(
             name="customer_id",
             logicalType="integer",
             relationships=[{"from": "orders.customer_id", "to": "customers.id"}],
@@ -2152,12 +2206,12 @@ def test_property_should_raise_schema_error_when_relationship_has_from():
 def test_property_should_raise_schema_error_when_built_with_duplicate_children():
     # Act / Assert
     with pytest.raises(SchemaError):
-        Property(
+        SchemaProperty(
             name="profile",
             logicalType="object",
             properties=[
-                Property(name="age", logicalType="integer"),
-                Property(name="Age", logicalType="integer"),
+                SchemaProperty(name="age", logicalType="integer"),
+                SchemaProperty(name="Age", logicalType="integer"),
             ],
         )
 
@@ -2175,4 +2229,4 @@ def test_property_should_raise_schema_error_when_built_with_duplicate_children()
 def test_property_should_raise_model_error_when_convention_field_is_invalid(attributes):
     # Act / Assert
     with pytest.raises(ModelError):
-        Property(name="field", **attributes)
+        SchemaProperty(name="field", **attributes)

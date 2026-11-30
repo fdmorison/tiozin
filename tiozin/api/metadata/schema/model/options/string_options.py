@@ -12,13 +12,13 @@ class StringOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="email",
             logicalType="string",
             logicalTypeOptions=StringOptions(maxLength=254, format="email"),
         )
 
-        Property(
+        SchemaProperty(
             name="zip_code",
             logicalType="string",
             logicalTypeOptions=StringOptions(pattern="^[0-9]{5}-[0-9]{3}$"),

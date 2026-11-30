@@ -1,6 +1,7 @@
 import pytest
 
-from tiozin.api.metadata.schema.model import CustomProperty, Property, Schema
+from tiozin import SchemaProperty
+from tiozin.api.metadata.schema.model import CustomProperty, Schema
 from tiozin.exceptions import ModelError
 
 
@@ -8,7 +9,7 @@ from tiozin.exceptions import ModelError
     "model, attributes",
     [
         (Schema, {"name": "orders"}),
-        (Property, {"name": "id"}),
+        (SchemaProperty, {"name": "id"}),
         (CustomProperty, {"property": "owner", "value": "sales"}),
     ],
     ids=["schema", "property", "custom_property"],

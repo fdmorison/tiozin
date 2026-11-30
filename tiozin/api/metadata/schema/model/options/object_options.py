@@ -12,7 +12,7 @@ class ObjectOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="address",
             logicalType="object",
             logicalTypeOptions=ObjectOptions(required=["city"]),

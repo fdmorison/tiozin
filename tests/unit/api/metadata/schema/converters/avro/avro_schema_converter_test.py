@@ -3,9 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from tiozin import Schema
+from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.converters.avro import AvroSchemaConverter
-from tiozin.api.metadata.schema.model import Property
 
 
 def without_physical_type(value):
@@ -107,14 +106,14 @@ def test_load_should_restore_dumped_schema():
         name="users",
         description="Registered users",
         properties=[
-            Property(name="id", logicalType="integer", physicalType="long", required=True),
-            Property(
+            SchemaProperty(name="id", logicalType="integer", physicalType="long", required=True),
+            SchemaProperty(
                 name="name",
                 logicalType="string",
                 physicalType="string",
                 description="Full name",
             ),
-            Property(
+            SchemaProperty(
                 name="created_at",
                 logicalType="timestamp",
                 physicalType="long",
@@ -122,16 +121,18 @@ def test_load_should_restore_dumped_schema():
                 logicalTypeOptions={"timezone": True},
                 customProperties=[{"property": "timeUnit", "value": "millis"}],
             ),
-            Property(
+            SchemaProperty(
                 name="address",
                 logicalType="object",
-                properties=[Property(name="city", logicalType="string", physicalType="string")],
+                properties=[
+                    SchemaProperty(name="city", logicalType="string", physicalType="string")
+                ],
             ),
-            Property(
+            SchemaProperty(
                 name="tags",
                 logicalType="array",
                 required=True,
-                items=Property(logicalType="string", physicalType="string", required=True),
+                items=SchemaProperty(logicalType="string", physicalType="string", required=True),
             ),
         ],
     )
@@ -278,7 +279,7 @@ def test_load_should_restore_map_without_key():
     schema = Schema(
         name="users",
         properties=[
-            Property(
+            SchemaProperty(
                 name="labels",
                 logicalType="map",
                 required=True,

@@ -6,8 +6,8 @@ A property reads plain dict options as the options of its logical type.
 Examples:
 
     ```python
-    Property(name="age", logicalType="integer", logicalTypeOptions={"minimum": 0})
-    Property(name="age", logicalType="integer", logicalTypeOptions=IntegerOptions(minimum=0))
+    SchemaProperty(name="age", logicalType="integer", logicalTypeOptions={"minimum": 0})
+    SchemaProperty(name="age", logicalType="integer", logicalTypeOptions=IntegerOptions(minimum=0))
     ```
 """
 

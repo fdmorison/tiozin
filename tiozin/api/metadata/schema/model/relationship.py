@@ -26,7 +26,7 @@ class Relationship(Model):
             ],
         )
 
-        Property(
+        SchemaProperty(
             name="customer_id",
             relationships=[Relationship(to="customers.id")],
         )

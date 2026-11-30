@@ -13,7 +13,7 @@ class AuthoritativeDefinition(Model):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="customer_id",
             authoritativeDefinitions=[
                 AuthoritativeDefinition(

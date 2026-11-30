@@ -12,10 +12,10 @@ class ArrayOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="tags",
             logicalType="array",
-            items=Property(logicalType="string"),
+            items=SchemaProperty(logicalType="string"),
             logicalTypeOptions=ArrayOptions(minItems=1, maxItems=10, uniqueItems=True),
         )
         ```

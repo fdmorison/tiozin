@@ -12,7 +12,7 @@ class DateOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="birth_date",
             logicalType="date",
             logicalTypeOptions=DateOptions(format="yyyy-MM-dd", minimum="1900-01-01"),

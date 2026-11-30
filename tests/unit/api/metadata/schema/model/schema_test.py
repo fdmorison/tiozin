@@ -4,9 +4,9 @@ from pathlib import Path
 import jsonschema
 import pytest
 
-from tiozin import Schema
+from tiozin import Schema, SchemaProperty
 from tiozin.api.metadata.schema.converters.spark import SparkTimeType
-from tiozin.api.metadata.schema.model import Context, Property, StringOptions
+from tiozin.api.metadata.schema.model import Context, StringOptions
 from tiozin.exceptions import ModelError, PropertyNotFoundError, SchemaError
 
 
@@ -103,7 +103,7 @@ def test_add_should_raise_schema_error_when_parent_cannot_hold_properties():
 def test_add_property_should_add_property_named_after_path():
     # Arrange
     schema = Schema(name="users")
-    prop = Property(logicalType="integer", required=True)
+    prop = SchemaProperty(logicalType="integer", required=True)
 
     # Act
     result = schema.add_property("age", prop)
@@ -120,7 +120,7 @@ def test_add_property_should_add_property_named_after_path():
 def test_add_property_should_add_property_inside_object():
     # Arrange
     schema = Schema(name="users").object("profile")
-    prop = Property(logicalType="integer")
+    prop = SchemaProperty(logicalType="integer")
 
     # Act
     schema.add_property("profile.age", prop)
@@ -696,8 +696,8 @@ def test_schema_should_raise_schema_error_when_built_with_duplicate_names():
         Schema(
             name="users",
             properties=[
-                Property(name="name", logicalType="string"),
-                Property(name="Name", logicalType="string"),
+                SchemaProperty(name="name", logicalType="string"),
+                SchemaProperty(name="Name", logicalType="string"),
             ],
         )
 
@@ -985,7 +985,7 @@ def test_root_should_edit_schema():
     schema = Schema(name="users")
 
     # Act
-    schema.root.add(Property(name="name", logicalType="string"))
+    schema.root.add(SchemaProperty(name="name", logicalType="string"))
 
     # Assert
     actual = list(schema.flatten())

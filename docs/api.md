@@ -31,6 +31,7 @@ from tiozin import (
     OutputManifest,
     SettingsManifest,
     Schema,
+    SchemaProperty,
     Secret,
     Dataset,
     Datasets,

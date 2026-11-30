@@ -14,13 +14,13 @@ class TimestampOptions(DateOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="created_at",
             logicalType="timestamp",
             logicalTypeOptions=TimestampOptions(timezone=True),
         )
 
-        Property(
+        SchemaProperty(
             name="opens_at",
             logicalType="time",
             logicalTypeOptions=TimestampOptions(

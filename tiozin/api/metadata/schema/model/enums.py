@@ -24,8 +24,8 @@ class LogicalType(StrEnum):
     Examples:
 
         ```python
-        Property(name="age", logicalType=LogicalType.INTEGER)
-        Property(name="age", logicalType="integer")
+        SchemaProperty(name="age", logicalType=LogicalType.INTEGER)
+        SchemaProperty(name="age", logicalType="integer")
 
         schema.add("age", LogicalType.INTEGER)
         schema["age"].cast("string")

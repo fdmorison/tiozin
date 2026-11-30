@@ -13,7 +13,7 @@ class IntegerOptions(LogicalTypeOptions):
     Examples:
 
         ```python
-        Property(
+        SchemaProperty(
             name="age",
             logicalType="integer",
             logicalTypeOptions=IntegerOptions(format="u8", minimum=0, maximum=150),

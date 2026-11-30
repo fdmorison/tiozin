@@ -29,7 +29,7 @@ from .enums import (
 )
 from .options import LogicalTypeOptions
 from .path import PropertyPath
-from .property import Property
+from .property import SchemaProperty
 from .relationship import Relationship
 
 TERMINAL_BACKGROUND = "default"
@@ -86,7 +86,7 @@ class Schema(Element):
         None,
         description="What one row of the data represents.",
     )
-    properties: list[Property] | None = pyd.Field(
+    properties: list[SchemaProperty] | None = pyd.Field(
         None,
         description="Properties of the schema.",
     )
@@ -96,7 +96,7 @@ class Schema(Element):
     )
 
     @property
-    def root(self) -> Property:
+    def root(self) -> SchemaProperty:
         """
         The properties of this schema as one object property. Editing it
         edits the schema.
@@ -107,7 +107,7 @@ class Schema(Element):
             schema.root.logicalType
             # 'object'
 
-            schema.root.add(Property(name="email", logicalType="string"))
+            schema.root.add(SchemaProperty(name="email", logicalType="string"))
             "email" in schema
             # True
             ```
@@ -115,7 +115,9 @@ class Schema(Element):
         if self.properties is None:
             self.properties = []
 
-        return Property.model_construct(logicalType=LogicalType.OBJECT, properties=self.properties)
+        return SchemaProperty.model_construct(
+            logicalType=LogicalType.OBJECT, properties=self.properties
+        )
 
     def show(self, theme: str = None) -> None:
         """
@@ -230,7 +232,7 @@ class Schema(Element):
     def to_avro(self, **options) -> dict[str, Any]:
         return self.to_format("avro", **options)
 
-    def flatten(self) -> dict[str, Property]:
+    def flatten(self) -> dict[str, SchemaProperty]:
         """
         Every property by its full path, such as "friends.name". Parents come
         before their children.
@@ -351,13 +353,13 @@ class Schema(Element):
             ```
         """
         path = PropertyPath(path)
-        new_property = Property(name=path.name, logicalType=str(logical_type), **attributes)
+        new_property = SchemaProperty(name=path.name, logicalType=str(logical_type), **attributes)
 
         parent = self[path.parents] if path.parents else self.root
         parent.add(new_property)
         return self
 
-    def add_property(self, path: str | Iterable[str], property: Property) -> Schema:
+    def add_property(self, path: str | Iterable[str], property: SchemaProperty) -> Schema:
         """
         Adds the property at the given path, which names it. The parent must
         already exist and be composite.
@@ -365,7 +367,7 @@ class Schema(Element):
         Examples:
 
             ```python
-            schema.add_property("age", Property.of_int32(required=True))
+            schema.add_property("age", SchemaProperty.of_int32(required=True))
             ```
         """
         path = PropertyPath(path)
@@ -404,7 +406,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_string(
+        p = SchemaProperty.of_string(
             minLength=minLength,
             maxLength=maxLength,
             pattern=pattern,
@@ -427,7 +429,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_integer(
+        p = SchemaProperty.of_integer(
             format=format,
             multipleOf=multipleOf,
             minimum=minimum,
@@ -452,7 +454,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_number(
+        p = SchemaProperty.of_number(
             format=format,
             multipleOf=multipleOf,
             minimum=minimum,
@@ -471,7 +473,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_boolean(
+        p = SchemaProperty.of_boolean(
             logicalTypeOptions=logicalTypeOptions,
             **attributes,
         )
@@ -489,7 +491,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_date(
+        p = SchemaProperty.of_date(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -514,7 +516,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_timestamp(
+        p = SchemaProperty.of_timestamp(
             timeUnit,
             format=format,
             minimum=minimum,
@@ -540,7 +542,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_time(
+        p = SchemaProperty.of_time(
             timeUnit,
             format=format,
             minimum=minimum,
@@ -564,7 +566,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_time_millis(
+        p = SchemaProperty.of_time_millis(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -587,7 +589,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_time_micros(
+        p = SchemaProperty.of_time_micros(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -610,7 +612,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_time_nanos(
+        p = SchemaProperty.of_time_nanos(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -634,7 +636,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_timestamp_millis(
+        p = SchemaProperty.of_timestamp_millis(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -659,7 +661,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_timestamp_micros(
+        p = SchemaProperty.of_timestamp_micros(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -684,7 +686,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_timestamp_nanos(
+        p = SchemaProperty.of_timestamp_nanos(
             format=format,
             minimum=minimum,
             maximum=maximum,
@@ -709,7 +711,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_timestamp_ntz(
+        p = SchemaProperty.of_timestamp_ntz(
             timeUnit,
             format=format,
             minimum=minimum,
@@ -733,7 +735,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_int8(
+        p = SchemaProperty.of_int8(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -756,7 +758,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_int16(
+        p = SchemaProperty.of_int16(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -779,7 +781,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_int32(
+        p = SchemaProperty.of_int32(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -802,7 +804,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_int64(
+        p = SchemaProperty.of_int64(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -825,7 +827,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_int128(
+        p = SchemaProperty.of_int128(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -848,7 +850,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_uint8(
+        p = SchemaProperty.of_uint8(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -871,7 +873,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_uint16(
+        p = SchemaProperty.of_uint16(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -894,7 +896,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_uint32(
+        p = SchemaProperty.of_uint32(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -917,7 +919,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_uint64(
+        p = SchemaProperty.of_uint64(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -940,7 +942,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_uint128(
+        p = SchemaProperty.of_uint128(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -963,7 +965,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_float32(
+        p = SchemaProperty.of_float32(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -986,7 +988,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_float64(
+        p = SchemaProperty.of_float64(
             multipleOf=multipleOf,
             minimum=minimum,
             maximum=maximum,
@@ -1011,7 +1013,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_decimal(
+        p = SchemaProperty.of_decimal(
             precision,
             scale,
             multipleOf=multipleOf,
@@ -1031,7 +1033,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_uuid(
+        p = SchemaProperty.of_uuid(
             logicalTypeOptions=logicalTypeOptions,
             **attributes,
         )
@@ -1048,7 +1050,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_varchar(
+        p = SchemaProperty.of_varchar(
             length,
             minLength=minLength,
             pattern=pattern,
@@ -1075,7 +1077,7 @@ class Schema(Element):
                 stacklevel=2,
             )
 
-        p = Property.of_char(
+        p = SchemaProperty.of_char(
             pattern=pattern,
             logicalTypeOptions=logicalTypeOptions,
             **attributes,
@@ -1091,7 +1093,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_binary(
+        p = SchemaProperty.of_binary(
             minLength=minLength,
             maxLength=maxLength,
             logicalTypeOptions=logicalTypeOptions,
@@ -1107,7 +1109,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_fixed(
+        p = SchemaProperty.of_fixed(
             size,
             logicalTypeOptions=logicalTypeOptions,
             **attributes,
@@ -1137,7 +1139,7 @@ class Schema(Element):
             schema.vector("embedding", of="bfloat16", dimensions=1536)
             ```
         """
-        p = Property.of_vector(
+        p = SchemaProperty.of_vector(
             of,
             dimensions,
             distanceMetric=distanceMetric,
@@ -1158,7 +1160,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_object(
+        p = SchemaProperty.of_object(
             minProperties=minProperties,
             maxProperties=maxProperties,
             logicalTypeOptions=logicalTypeOptions,
@@ -1190,7 +1192,7 @@ class Schema(Element):
             schema.string("friends.name")
             ```
         """
-        p = Property.of_array(
+        p = SchemaProperty.of_array(
             of,
             minItems=minItems,
             maxItems=maxItems,
@@ -1209,7 +1211,7 @@ class Schema(Element):
         logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
         **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        p = Property.of_map(
+        p = SchemaProperty.of_map(
             value,
             key,
             logicalTypeOptions=logicalTypeOptions,
@@ -1219,7 +1221,9 @@ class Schema(Element):
 
     @pyd.field_validator("properties")
     @classmethod
-    def has_unique_names(cls, properties: list[Property] | None) -> list[Property] | None:
+    def has_unique_names(
+        cls, properties: list[SchemaProperty] | None
+    ) -> list[SchemaProperty] | None:
         """
         Raises SchemaError when a property has no name or shares its name
         with a sibling. Names ignore case.
@@ -1231,7 +1235,7 @@ class Schema(Element):
             # SchemaError: Duplicate property `ID`
             ```
         """
-        return Property.has_unique_names(properties)
+        return SchemaProperty.has_unique_names(properties)
 
     @pyd.field_validator("relationships")
     @classmethod
@@ -1263,7 +1267,7 @@ class Schema(Element):
 
         return relationships
 
-    def __getitem__(self, path: str | Iterable[str]) -> Property:
+    def __getitem__(self, path: str | Iterable[str]) -> SchemaProperty:
         return self.root[path]
 
     def __contains__(self, path: str | Iterable[str]) -> bool:

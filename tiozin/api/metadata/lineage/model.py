@@ -14,7 +14,7 @@ from tiozin import config
 from tiozin.utils import utcnow
 
 from ..model import Metadata
-from ..schema.model import Property, Schema
+from ..schema.model import Schema, SchemaProperty
 from .enums import JobType, ProcessingType, RunEventType
 
 if TYPE_CHECKING:
@@ -72,7 +72,7 @@ class LineageDataset(Metadata):
 
         return {"schema": SchemaDatasetFacet(fields=fields)}
 
-    def to_facet_field(self, name: str, property: Property) -> SchemaDatasetFacetFields:
+    def to_facet_field(self, name: str, property: SchemaProperty) -> SchemaDatasetFacetFields:
         """
         Converts a property to a schema facet field, with its nested fields. An
         array has one nested field named `_element`, and a map has `key` and

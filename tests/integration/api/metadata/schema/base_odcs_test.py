@@ -1,7 +1,6 @@
 from pathlib import Path
 
-from tiozin import Schema
-from tiozin.api.metadata.schema.model import Property
+from tiozin import Schema, SchemaProperty
 from tiozin.utils import load_yaml
 
 _TIOZIN_SCHEMA_YAML = Path("tests/mocks/schemas/user/tiozin.odcs.yaml").read_text()
@@ -71,13 +70,13 @@ def test_model_validate_should_parse_odcs_schema():
         physicalName="users",
         description="User data with friends and profile.",
         properties=[
-            Property(name="name", logicalType="string", physicalType="string"),
-            Property(
+            SchemaProperty(name="name", logicalType="string", physicalType="string"),
+            SchemaProperty(
                 name="profile",
                 logicalType="object",
                 physicalType="record",
                 properties=[
-                    Property(
+                    SchemaProperty(
                         name="age",
                         logicalType="integer",
                         physicalType="int",
@@ -85,16 +84,16 @@ def test_model_validate_should_parse_odcs_schema():
                     )
                 ],
             ),
-            Property(
+            SchemaProperty(
                 name="friends",
                 logicalType="array",
                 physicalType="array",
-                items=Property(
+                items=SchemaProperty(
                     name="items",
                     logicalType="object",
                     physicalType="record",
                     properties=[
-                        Property(name="name", logicalType="string", physicalType="string"),
+                        SchemaProperty(name="name", logicalType="string", physicalType="string"),
                     ],
                 ),
             ),
