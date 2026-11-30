@@ -106,8 +106,8 @@ def test_write_should_accept_dotted_schema_name():
     "logical_type, expected",
     [
         ("string", "string"),
-        ("integer", "long"),
-        ("number", "double"),
+        ("integer", "int"),
+        ("number", "float"),
         ("boolean", "boolean"),
         ("date", {"type": "int", "logicalType": "date"}),
         ("timestamp", {"type": "long", "logicalType": "timestamp-micros"}),
@@ -129,11 +129,11 @@ def test_write_should_pick_avro_type_from_logical_type(logical_type, expected):
 @pytest.mark.parametrize(
     "logical_type, physical_type, expected",
     [
-        ("integer", "string", "long"),
-        ("integer", "int", "long"),
-        ("integer", "bigint", "long"),
-        ("number", "float", "double"),
-        ("number", "decimal(10,2)", "double"),
+        ("integer", "string", "int"),
+        ("integer", "smallint", "int"),
+        ("integer", "bigint", "int"),
+        ("number", "double", "float"),
+        ("number", "decimal(10,2)", "float"),
         ("string", "bytes", "string"),
         ("string", "fixed(16)", "string"),
         ("string", "uuid", "string"),
@@ -181,7 +181,7 @@ def test_write_should_not_write_property_physical_type(prop):
 
     # Assert
     actual = result["fields"][0]
-    expected = {"name": "id", "type": "long"}
+    expected = {"name": "id", "type": "int"}
     assert actual == expected
 
 
@@ -283,7 +283,7 @@ def test_write_should_name_nested_record_by_full_path():
                     "type": {
                         "type": "record",
                         "name": "users.address.geo",
-                        "fields": [{"name": "lat", "type": "double"}],
+                        "fields": [{"name": "lat", "type": "float"}],
                     },
                 }
             ],
@@ -377,7 +377,7 @@ def test_write_should_write_map_with_value_nullability():
 
     # Assert
     actual = result["fields"][0]["type"]
-    expected = {"type": "map", "values": "long"}
+    expected = {"type": "map", "values": "int"}
     assert actual == expected
 
 
@@ -411,13 +411,13 @@ def test_write_should_write_string_with_enum_values_as_enum_named_by_full_path()
             ),
             {
                 "name": "id",
-                "type": "long",
+                "type": "int",
                 "odcs": {"tags": ["key"], "primaryKey": True, "classification": "public"},
             },
         ),
         (
             Schema(name="t").integer("id", required=False),
-            {"name": "id", "type": ["null", "long"], "default": None, "odcs": {"required": False}},
+            {"name": "id", "type": ["null", "int"], "default": None, "odcs": {"required": False}},
         ),
     ],
     ids=["unknown_to_avro", "explicit_optional"],
@@ -443,7 +443,7 @@ def test_write_should_write_schema_attributes_avro_cannot_express_under_odcs():
     expected = {
         "type": "record",
         "name": "t",
-        "fields": [{"name": "id", "type": "long"}],
+        "fields": [{"name": "id", "type": "int"}],
         "odcs": {"tags": ["sales"]},
     }
     assert actual == expected
@@ -577,7 +577,7 @@ def test_write_should_write_schema_namespace_as_record_namespace():
                 required=True,
                 customProperties=[{"property": "order", "value": "descending"}],
             ),
-            {"name": "id", "type": "long", "order": "descending"},
+            {"name": "id", "type": "int", "order": "descending"},
         ),
         (
             Schema(name="users").string(
@@ -614,7 +614,7 @@ def test_write_should_write_schema_custom_property_as_record_attribute():
     expected = {
         "type": "record",
         "name": "customer",
-        "fields": [{"name": "id", "type": "long"}],
+        "fields": [{"name": "id", "type": "int"}],
         "connect.name": "com.acme.Customer",
     }
     assert actual == expected
@@ -715,6 +715,7 @@ def test_write_should_write_unknown_logical_type_back_on_type():
         "nanos",
         required=True,
         physicalType="long",
+        logicalTypeOptions={"format": "i64"},
         customProperties=[{"property": "logicalType", "value": "iso-8601", "vendor": "avro"}],
     )
 
@@ -820,7 +821,7 @@ def test_write_should_write_avro_synonyms_as_aliases():
             ),
             {
                 "name": "age",
-                "type": "long",
+                "type": "int",
                 "default": 7,
                 "odcs": {
                     "customProperties": [
@@ -837,7 +838,7 @@ def test_write_should_write_avro_synonyms_as_aliases():
             ),
             {
                 "name": "age",
-                "type": "long",
+                "type": "int",
                 "odcs": {
                     "customProperties": [{"id": "owner_id", "property": "owner", "value": "sales"}]
                 },

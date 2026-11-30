@@ -806,7 +806,7 @@ def test_to_type_should_keep_type_name_with_namespace():
     assert actual == expected
 
 
-def test_to_integer_should_write_i64_format():
+def test_to_integer_should_write_i32_format():
     # Arrange
     prop = Property(name="age", logicalType="string")
 
@@ -818,7 +818,7 @@ def test_to_integer_should_write_i64_format():
     expected = {
         "name": "age",
         "logicalType": "integer",
-        "logicalTypeOptions": {"format": "i64"},
+        "logicalTypeOptions": {"format": "i32"},
     }
     assert actual == expected
 
@@ -925,7 +925,7 @@ def test_to_uint128_should_write_u128_format():
     assert actual == expected
 
 
-def test_to_number_should_write_f64_format():
+def test_to_number_should_write_f32_format():
     # Arrange
     prop = Property(name="score", logicalType="string")
 
@@ -937,7 +937,7 @@ def test_to_number_should_write_f64_format():
     expected = {
         "name": "score",
         "logicalType": "number",
-        "logicalTypeOptions": {"format": "f64"},
+        "logicalTypeOptions": {"format": "f32"},
     }
     assert actual == expected
 

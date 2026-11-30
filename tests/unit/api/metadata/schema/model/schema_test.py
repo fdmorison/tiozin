@@ -1188,7 +1188,7 @@ def test_to_format_should_convert_schema_to_format():
     actual = result
     expected = {
         "type": "struct",
-        "fields": [{"name": "id", "type": "long", "nullable": False, "metadata": {}}],
+        "fields": [{"name": "id", "type": "integer", "nullable": False, "metadata": {}}],
         "metadata": {"name": "users"},
     }
     assert actual == expected

@@ -126,8 +126,8 @@ precision = next(cp.value for cp in property.customProperties if cp.property == 
 
 **Every writer fills the same gap with the same default.**
 
-- An integer is "i64" (`config.default_schema_integer_format`).
-- A number is "f64" (`config.default_schema_number_format`).
+- An integer is "i32" (`config.default_schema_integer_format`), the default ODCS declares.
+- A number is "f32" (`config.default_schema_number_format`). ODCS declares "i32", which is outside its own "f32"/"f64" enum, so Tiozin takes the 32-bit float until ODCS decides ([bitol-io/open-data-contract-standard#345](https://github.com/bitol-io/open-data-contract-standard/issues/345)).
 - A timestamp or time unit is "micros" (`config.default_schema_time_unit`).
 - A timestamp carries its timezone unless its `timezone` option is false.
 

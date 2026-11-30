@@ -70,8 +70,8 @@ def test_format_aliases_should_keep_old_values():
     actual = result
     expected = (
         "uuid",
-        "i64",
-        "f64",
+        "i32",
+        "f32",
     )
     assert actual == expected
 

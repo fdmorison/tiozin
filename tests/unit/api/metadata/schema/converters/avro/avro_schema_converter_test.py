@@ -148,7 +148,7 @@ def test_load_should_restore_dumped_schema():
             {
                 "name": "id",
                 "logicalType": "integer",
-                "logicalTypeOptions": {"format": "i64"},
+                "logicalTypeOptions": {"format": "i32"},
                 "required": True,
             },
             {
@@ -205,7 +205,7 @@ def test_load_should_restore_builder_schema_with_implied_attributes():
             {
                 "name": "id",
                 "logicalType": "integer",
-                "logicalTypeOptions": {"format": "i64"},
+                "logicalTypeOptions": {"format": "i32"},
                 "required": True,
                 "primaryKey": True,
                 "classification": "public",
@@ -247,7 +247,7 @@ def test_load_should_restore_builder_schema_with_implied_attributes():
                     "key": {"logicalType": "string"},
                     "value": {
                         "logicalType": "integer",
-                        "logicalTypeOptions": {"format": "i64"},
+                        "logicalTypeOptions": {"format": "i32"},
                     },
                 },
             },
