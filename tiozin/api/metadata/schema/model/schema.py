@@ -249,6 +249,76 @@ class Schema(Element):
         """
         return self.root.flatten()
 
+    def find_primary_keys(self) -> dict[str, SchemaProperty]:
+        """
+        The properties in the primary key by their full path, in the order of
+        their `primaryKeyPosition`. Properties without a position come last,
+        in schema order.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="orders")
+            schema.integer("id", primaryKey=True, primaryKeyPosition=2)
+            schema.string("tenant_id", primaryKey=True, primaryKeyPosition=1)
+
+            list(schema.find_primary_keys())
+            # ['tenant_id', 'id']
+            ```
+        """
+        return self.root.find_primary_keys()
+
+    def find_partition_columns(self) -> dict[str, SchemaProperty]:
+        """
+        The properties the data is partitioned by, by their full path, in the
+        order of their `partitionKeyPosition`. Properties without a position
+        come last, in schema order.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="events")
+            schema.integer("month", partitioned=True, partitionKeyPosition=2)
+            schema.integer("year", partitioned=True, partitionKeyPosition=1)
+
+            list(schema.find_partition_columns())
+            # ['year', 'month']
+            ```
+        """
+        return self.root.find_partition_columns()
+
+    def find_fields_classified_as(self, classification: str) -> dict[str, SchemaProperty]:
+        """
+        The properties with the given `classification`, such as "pii", by
+        their full path, in schema order.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").string("email", classification="pii")
+
+            list(schema.find_fields_classified_as("pii"))
+            # ['email']
+            ```
+        """
+        return self.root.find_fields_classified_as(classification)
+
+    def find_required_fields(self) -> dict[str, SchemaProperty]:
+        """
+        The properties marked as required, by their full path, in schema
+        order.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").integer("id", required=True).string("bio")
+
+            list(schema.find_required_fields())
+            # ['id']
+            ```
+        """
+        return self.root.find_required_fields()
+
     def normalize_field_names(self, case: str = None) -> Schema:
         """
         Renames every property to the given case, snake by default. See `Case`

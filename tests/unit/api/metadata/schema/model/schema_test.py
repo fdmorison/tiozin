@@ -1012,6 +1012,207 @@ def test_flatten_should_return_properties_by_path_with_parents_first():
     assert actual == expected
 
 
+def test_find_primary_keys_should_return_primary_key_properties_by_path():
+    # Arrange
+    schema = Schema(name="orders").integer("id", primaryKey=True).string("status")
+
+    # Act
+    result = schema.find_primary_keys()
+
+    # Assert
+    actual = list(result)
+    expected = ["id"]
+    assert actual == expected
+
+
+def test_find_partition_columns_should_return_partitioned_properties_by_path():
+    # Arrange
+    schema = Schema(name="events").integer("year", partitioned=True).string("name")
+
+    # Act
+    result = schema.find_partition_columns()
+
+    # Assert
+    actual = list(result)
+    expected = ["year"]
+    assert actual == expected
+
+
+def test_find_fields_classified_as_should_return_properties_with_classification():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("email", classification="pii")
+        .string("country", classification="public")
+        .string("bio")
+    )
+
+    # Act
+    result = schema.find_fields_classified_as("pii")
+
+    # Assert
+    actual = list(result)
+    expected = ["email"]
+    assert actual == expected
+
+
+def test_find_required_fields_should_return_required_properties():
+    # Arrange
+    schema = Schema(name="users").integer("id", required=True).string("bio")
+
+    # Act
+    result = schema.find_required_fields()
+
+    # Assert
+    actual = list(result)
+    expected = ["id"]
+    assert actual == expected
+
+
+def test_find_primary_keys_should_order_by_position_with_unpositioned_last():
+    # Arrange
+    schema = (
+        Schema(name="orders")
+        .string("region", primaryKey=True)
+        .integer("id", primaryKey=True, primaryKeyPosition=2)
+        .string("code", primaryKey=True)
+        .string("tenant_id", primaryKey=True, primaryKeyPosition=1)
+    )
+
+    # Act
+    result = schema.find_primary_keys()
+
+    # Assert
+    actual = list(result)
+    expected = ["tenant_id", "id", "region", "code"]
+    assert actual == expected
+
+
+def test_find_partition_columns_should_order_by_position_with_unpositioned_last():
+    # Arrange
+    schema = (
+        Schema(name="events")
+        .string("country", partitioned=True)
+        .integer("month", partitioned=True, partitionKeyPosition=2)
+        .string("city", partitioned=True)
+        .integer("year", partitioned=True, partitionKeyPosition=1)
+    )
+
+    # Act
+    result = schema.find_partition_columns()
+
+    # Assert
+    actual = list(result)
+    expected = ["year", "month", "country", "city"]
+    assert actual == expected
+
+
+def test_find_primary_keys_should_find_nested_properties_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="orders")
+        .object("customer")
+        .integer("customer.id", primaryKey=True)
+        .array("items", of="object")
+        .integer("items.sku", primaryKey=True)
+    )
+
+    # Act
+    result = schema.find_primary_keys()
+
+    # Assert
+    actual = list(result)
+    expected = ["customer.id", "items.sku"]
+    assert actual == expected
+
+
+def test_find_partition_columns_should_find_nested_properties_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="events")
+        .object("origin")
+        .string("origin.country", partitioned=True)
+        .array("tags", of="object")
+        .string("tags.kind", partitioned=True)
+    )
+
+    # Act
+    result = schema.find_partition_columns()
+
+    # Assert
+    actual = list(result)
+    expected = ["origin.country", "tags.kind"]
+    assert actual == expected
+
+
+def test_find_fields_classified_as_should_find_nested_properties_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .object("profile")
+        .string("profile.phone", classification="pii")
+        .array("contacts", of="object")
+        .string("contacts.email", classification="pii")
+    )
+
+    # Act
+    result = schema.find_fields_classified_as("pii")
+
+    # Assert
+    actual = list(result)
+    expected = ["profile.phone", "contacts.email"]
+    assert actual == expected
+
+
+def test_find_required_fields_should_find_nested_properties_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .object("profile")
+        .string("profile.name", required=True)
+        .array("contacts", of="object")
+        .string("contacts.email", required=True)
+    )
+
+    # Act
+    result = schema.find_required_fields()
+
+    # Assert
+    actual = list(result)
+    expected = ["profile.name", "contacts.email"]
+    assert actual == expected
+
+
+def test_find_fields_classified_as_should_match_exact_case():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("email", classification="pii")
+        .string("phone", classification="PII")
+    )
+
+    # Act
+    result = schema.find_fields_classified_as("PII")
+
+    # Assert
+    actual = list(result)
+    expected = ["phone"]
+    assert actual == expected
+
+
+def test_find_primary_keys_should_return_empty_when_schema_has_no_properties():
+    # Arrange
+    schema = Schema(name="orders")
+
+    # Act
+    result = schema.find_primary_keys()
+
+    # Assert
+    actual = result
+    expected = {}
+    assert actual == expected
+
+
 def test_sort_should_sort_properties_by_name_ignoring_case_at_every_level():
     # Arrange
     schema = (

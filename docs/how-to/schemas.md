@@ -460,6 +460,39 @@ An unknown type name raises `SchemaError`, and so does an argument with an inval
 
 Each type also has its own method, named after it with a `to_` prefix, such as `to_int64()`, `to_decimal(precision, scale)`, `to_array(of)`, or `to_vector(of, dimensions)`. `to_type()` calls these methods.
 
+### Find Properties by Their Role
+
+Four methods look up properties by the role the schema gives them. Like `flatten()`, each one returns a dict keyed by full path, nested properties included, and leaves the schema unchanged:
+
+- `find_primary_keys()` returns the properties with `primaryKey` set, in the order of their `primaryKeyPosition`. Properties without a position come last, in schema order.
+- `find_partition_columns()` returns the properties with `partitioned` set, in the order of their `partitionKeyPosition`. Properties without a position come last, in schema order.
+- `find_fields_classified_as(classification)` returns the properties whose `classification` equals the given value exactly, such as `"pii"`.
+- `find_required_fields()` returns the properties with `required` set, in schema order.
+
+```python
+schema = (
+    Schema(name="orders")
+    .integer("order_id", required=True, primaryKey=True, primaryKeyPosition=2)
+    .string("tenant_id", required=True, primaryKey=True, primaryKeyPosition=1)
+    .date("order_date", partitioned=True)
+    .object("customer")
+    .string("customer.email", required=True, classification="pii")
+    .string("customer.phone", classification="pii")
+)
+
+list(schema.find_primary_keys())
+# → ['tenant_id', 'order_id']
+
+list(schema.find_partition_columns())
+# → ['order_date']
+
+list(schema.find_fields_classified_as("pii"))
+# → ['customer.email', 'customer.phone']
+
+list(schema.find_required_fields())
+# → ['order_id', 'tenant_id', 'customer.email']
+```
+
 ## Evolve a Schema and Copy Its Documentation
 
 `evolve()` merges an observed schema, such as one converted from the data, into a contract schema while keeping backward compatibility:
