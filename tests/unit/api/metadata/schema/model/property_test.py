@@ -509,6 +509,34 @@ def test_rename_should_change_name():
     assert actual == expected
 
 
+def test_show_should_print_property_as_yaml(capsys):
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[SchemaProperty(name="age", logicalType="integer")],
+    )
+
+    # Act
+    prop.show()
+
+    # Assert
+    actual = capsys.readouterr().out
+    expected = (
+        "name: profile\nlogicalType: object\nproperties:\n- name: age\n  logicalType: integer\n\n"
+    )
+    assert actual == expected
+
+
+def test_show_should_raise_schema_error_when_theme_is_unknown():
+    # Arrange
+    prop = SchemaProperty(name="age", logicalType="integer")
+
+    # Act / Assert
+    with pytest.raises(SchemaError, match="Invalid value 'draculaa'. Must be one of:"):
+        prop.show("draculaa")
+
+
 def test_clone_should_copy_property():
     # Arrange
     prop = SchemaProperty(
