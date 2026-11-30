@@ -57,7 +57,7 @@ from .options import (
     VectorOptions,
 )
 from .path import PropertyPath
-from .property import SchemaProperty
+from .property import Property, SchemaProperty
 from .quality import Quality
 from .relationship import Relationship
 from .schema import Schema
@@ -89,7 +89,7 @@ __all__ = [
     "NumberFormat",
     "NumberOptions",
     "ObjectOptions",
-    "SchemaProperty",
+    "Property",
     "SchemaProperty",
     "PropertyPath",
     "Quality",
