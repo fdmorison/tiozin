@@ -1889,6 +1889,86 @@ class SchemaProperty(Element):
 
         return flattened
 
+    def find_primary_keys(self) -> dict[str, SchemaProperty]:
+        """
+        The nested properties in the primary key by their full path, in the
+        order of their `primaryKeyPosition`. Properties without a position
+        come last, in schema order.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_primary_keys())
+            # ['tenant_id', 'id']
+            ```
+        """
+        keys = [
+            (path, property) for path, property in self.flatten().items() if property.primaryKey
+        ]
+        keys.sort(
+            key=lambda key: (
+                key[1].primaryKeyPosition == NO_POSITION,
+                key[1].primaryKeyPosition,
+            )
+        )
+        return dict(keys)
+
+    def find_partition_columns(self) -> dict[str, SchemaProperty]:
+        """
+        The nested properties the data is partitioned by, by their full path,
+        in the order of their `partitionKeyPosition`. Properties without a
+        position come last, in schema order.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_partition_columns())
+            # ['year', 'month']
+            ```
+        """
+        columns = [
+            (path, property) for path, property in self.flatten().items() if property.partitioned
+        ]
+        columns.sort(
+            key=lambda column: (
+                column[1].partitionKeyPosition == NO_POSITION,
+                column[1].partitionKeyPosition,
+            )
+        )
+        return dict(columns)
+
+    def find_fields_classified_as(self, classification: str) -> dict[str, SchemaProperty]:
+        """
+        The nested properties with the given `classification`, such as "pii",
+        by their full path, in schema order.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_fields_classified_as("pii"))
+            # ['email', 'profile.phone']
+            ```
+        """
+        return {
+            path: property
+            for path, property in self.flatten().items()
+            if property.classification == classification
+        }
+
+    def find_required_fields(self) -> dict[str, SchemaProperty]:
+        """
+        The nested properties marked as required, by their full path, in
+        schema order.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_required_fields())
+            # ['id', 'email']
+            ```
+        """
+        return {path: property for path, property in self.flatten().items() if property.required}
+
     @pyd.field_validator("properties")
     @classmethod
     def has_unique_names(
