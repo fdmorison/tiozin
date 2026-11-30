@@ -345,7 +345,7 @@ properties:
     elementType: float32
 ```
 
-The plain builders already have defaults. Spark and Avro conversions treat an `integer` as 64-bit, a `number` as a 64-bit float, and `time` and `timestamp` in microseconds, and a timestamp carries its timezone. `int64`, `float64`, `time_micros`, and `timestamp_micros` write those defaults into the schema explicitly.
+The plain builders already have defaults. Spark and Avro conversions treat an `integer` as 32-bit, a `number` as a 32-bit float, and `time` and `timestamp` in microseconds, and a timestamp carries its timezone. `int32`, `float32`, `time_micros`, and `timestamp_micros` write those defaults into the schema explicitly.
 
 Builders also take the options of their type as keyword arguments, using the ODCS option names:
 
@@ -433,7 +433,7 @@ properties:
 
 The new logical type replaces everything that belonged to the old one: the physical type, the type options, attributes such as `precision` or `timeUnit`, nested properties, the default value, and custom properties that carry a vendor, such as Avro's `avro.java.string`. That is why `total` lost its `f32` format. Documentation and constraints such as `required` stay, as `id` shows. The type name and namespace (`typeName` and `namespace`) stay too, and so do custom properties without a vendor.
 
-Each logical type writes its defaults into the schema. An `integer` gets the `i64` format and a `number` gets `f64`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. A `vector` gets the `float32` element type, but it still needs `dimensions`. An `object` starts with no nested properties.
+Each logical type writes its defaults into the schema. An `integer` gets the `i32` format and a `number` gets `f32`. A `time` or `timestamp` gets the `micros` unit, and so does a `timestamp_ntz`. A `timestamp` also gets `timezone: true`. A `vector` gets the `float32` element type, but it still needs `dimensions`. An `object` starts with no nested properties.
 
 Some types take keyword arguments:
 

@@ -20,7 +20,7 @@ def test_write_should_write_struct_field_per_property():
     actual = result
     expected = {
         "type": "struct",
-        "fields": [{"name": "id", "type": "long", "nullable": True, "metadata": {}}],
+        "fields": [{"name": "id", "type": "integer", "nullable": True, "metadata": {}}],
         "metadata": {"name": "users"},
     }
     assert actual == expected
@@ -88,8 +88,8 @@ def test_write_should_accept_time_type_member():
     "logical_type, expected",
     [
         ("string", "string"),
-        ("integer", "long"),
-        ("number", "double"),
+        ("integer", "integer"),
+        ("number", "float"),
         ("boolean", "boolean"),
         ("date", "date"),
         ("timestamp", "timestamp"),
@@ -211,12 +211,12 @@ def test_write_should_write_object_without_logical_type_that_reads_back_as_objec
 @pytest.mark.parametrize(
     "logical_type, physical_type, expected",
     [
-        ("integer", "string", "long"),
-        ("integer", "short", "long"),
-        ("integer", "int", "long"),
-        ("integer", "smallint", "long"),
-        ("integer", "tinyint", "long"),
-        ("number", "decimal(10,2)", "double"),
+        ("integer", "string", "integer"),
+        ("integer", "short", "integer"),
+        ("integer", "bigint", "integer"),
+        ("integer", "smallint", "integer"),
+        ("integer", "tinyint", "integer"),
+        ("number", "decimal(10,2)", "float"),
         ("string", "char(3)", "string"),
         ("string", "varchar(10)", "string"),
         ("string", "varchar", "string"),
@@ -255,7 +255,7 @@ def test_write_should_not_write_physical_type_in_metadata(physical_type):
 
     # Assert
     actual = result["fields"][0]
-    expected = {"name": "id", "type": "long", "nullable": True, "metadata": {}}
+    expected = {"name": "id", "type": "integer", "nullable": True, "metadata": {}}
     assert actual == expected
 
 
@@ -333,7 +333,7 @@ def test_write_should_write_required_property_as_not_nullable():
 
     # Assert
     actual = result["fields"][0]
-    expected = {"name": "id", "type": "long", "nullable": False, "metadata": {}}
+    expected = {"name": "id", "type": "integer", "nullable": False, "metadata": {}}
     assert actual == expected
 
 
@@ -346,7 +346,7 @@ def test_write_should_keep_explicit_optional_in_metadata():
 
     # Assert
     actual = result["fields"][0]
-    expected = {"name": "id", "type": "long", "nullable": True, "metadata": {"required": False}}
+    expected = {"name": "id", "type": "integer", "nullable": True, "metadata": {"required": False}}
     assert actual == expected
 
 
@@ -558,7 +558,7 @@ def test_write_should_write_map_with_value_nullability():
         "type": {
             "type": "map",
             "keyType": "string",
-            "valueType": "long",
+            "valueType": "integer",
             "valueContainsNull": False,
         },
         "nullable": True,

@@ -1496,8 +1496,8 @@ class Property(Element):
         return self
 
     def to_integer(self) -> Self:
-        """Sets the logical type to a 64-bit integer."""
-        return self.to_int64()
+        """Sets the logical type to a 32-bit integer."""
+        return self.to_int32()
 
     def to_int8(self) -> Self:
         """Sets the logical type to an 8-bit integer."""
@@ -1571,13 +1571,13 @@ class Property(Element):
 
     def to_number(self, precision: int = None, scale: int = None) -> Self:
         """
-        Sets the logical type to a 64-bit float, or to a decimal when
+        Sets the logical type to a 32-bit float, or to a decimal when
         `precision` or `scale` is given.
         """
         if precision is not None or scale is not None:
             return self.to_decimal(precision, scale)
 
-        return self.to_float64()
+        return self.to_float32()
 
     def to_float32(self) -> Self:
         """Sets the logical type to a 32-bit float."""

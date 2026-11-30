@@ -74,8 +74,8 @@ def test_load_should_restore_dumped_schema():
             {
                 "name": "id",
                 "logicalType": "integer",
-                "physicalType": "long",
-                "logicalTypeOptions": {"format": "i64"},
+                "physicalType": "integer",
+                "logicalTypeOptions": {"format": "i32"},
                 "required": True,
             },
             {
@@ -99,15 +99,15 @@ def test_load_should_restore_dumped_schema():
                 "name": "scores",
                 "logicalType": "map",
                 "physicalType": (
-                    '{"type": "map", "keyType": "string", "valueType": "long", '
+                    '{"type": "map", "keyType": "string", "valueType": "integer", '
                     '"valueContainsNull": false}'
                 ),
                 "map": {
                     "key": {"logicalType": "string", "physicalType": "string", "required": True},
                     "value": {
                         "logicalType": "integer",
-                        "physicalType": "long",
-                        "logicalTypeOptions": {"format": "i64"},
+                        "physicalType": "integer",
+                        "logicalTypeOptions": {"format": "i32"},
                         "required": True,
                     },
                 },
@@ -201,7 +201,7 @@ def test_dump_should_ignore_unknown_options():
     actual = result
     expected = {
         "type": "struct",
-        "fields": [{"name": "id", "type": "long", "nullable": True, "metadata": {}}],
+        "fields": [{"name": "id", "type": "integer", "nullable": True, "metadata": {}}],
         "metadata": {"name": "users"},
     }
     assert actual == expected
