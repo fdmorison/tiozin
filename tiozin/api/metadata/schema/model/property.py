@@ -66,7 +66,7 @@ class SchemaProperty(Element):
     and in `map.value` for maps. Navigation goes through arrays and maps, so
     the children of an array of objects are the properties of its elements.
 
-    Names ignore case, and siblings cannot share a name.
+    Siblings cannot share a name. Names are case-sensitive.
 
     Editing methods change the property in place and return it, so calls can
     be chained.
@@ -313,23 +313,22 @@ class SchemaProperty(Element):
 
     def child(self, name: str) -> SchemaProperty | None:
         """
-        The child with the given name, ignoring case, or None.
+        The child with the given name, or None. Names are case-sensitive.
 
         The name is a single name, not a path. Use `property["a.b"]` for paths.
 
         Examples:
 
             ```python
-            address.child("CITY").name
+            address.child("city").name
             # 'city'
 
             address.child("country")
             # None
             ```
         """
-        wanted_name = name.casefold()
         return next(
-            (child for child in self.children() if child.name.casefold() == wanted_name),
+            (child for child in self.children() if child.name == name),
             None,
         )
 
@@ -376,7 +375,7 @@ class SchemaProperty(Element):
 
     def remove(self, name: str) -> Self:
         """
-        Removes the child with the given name, ignoring case.
+        Removes the child with the given name.
 
         Raises PropertyNotFoundError when there is no such child.
 
@@ -1897,16 +1896,17 @@ class SchemaProperty(Element):
     ) -> list[SchemaProperty] | None:
         """
         Raises SchemaError when a property has no name or shares its name
-        with a sibling. Names ignore case.
+        with a sibling. Names are case-sensitive, so "id" and "ID" are
+        different properties.
 
         Examples:
 
             ```python
             SchemaProperty(
                 name="user",
-                properties=[SchemaProperty(name="id"), SchemaProperty(name="ID")],
+                properties=[SchemaProperty(name="id"), SchemaProperty(name="id")],
             )
-            # SchemaError: Duplicate property `ID`
+            # SchemaError: Duplicate property `id`
             ```
         """
         seen_names = set()
@@ -1916,10 +1916,10 @@ class SchemaProperty(Element):
                 not property.name,
                 "Every nested property must have a name",
             ).raise_if(
-                property.name.casefold() in seen_names,
+                property.name in seen_names,
                 f"Duplicate property `{property.name}`",
             )
-            seen_names.add(property.name.casefold())
+            seen_names.add(property.name)
 
         return properties
 

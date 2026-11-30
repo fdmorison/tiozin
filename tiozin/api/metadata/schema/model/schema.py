@@ -45,7 +45,7 @@ class Schema(Element):
     chained. Use `clone` to keep the original.
 
     Find properties with a dotted path, such as "friends.name". Paths go
-    through arrays and maps, and names ignore case.
+    through arrays and maps, and names are case-sensitive.
 
     Examples:
 
@@ -402,7 +402,6 @@ class Schema(Element):
 
         Raises PropertyNotFoundError when there is no such property, and
         SchemaError when the new name is empty or a sibling already has it.
-        Names ignore case.
 
         Examples:
 
@@ -410,8 +409,8 @@ class Schema(Element):
             schema.rename_property("email", "email_address")
             schema.rename_property("profile.bio", "biography")
 
-            schema.rename_property("id", "EMAIL")
-            # SchemaError: Duplicate property `EMAIL`
+            schema.rename_property("id", "email_address")
+            # SchemaError: Duplicate property `email_address`
             ```
         """
         path = PropertyPath(path)
@@ -1262,13 +1261,14 @@ class Schema(Element):
     ) -> list[SchemaProperty] | None:
         """
         Raises SchemaError when a property has no name or shares its name
-        with a sibling. Names ignore case.
+        with a sibling. Names are case-sensitive, so "id" and "ID" are
+        different properties.
 
         Examples:
 
             ```python
-            Schema(name="users").string("id").string("ID")
-            # SchemaError: Duplicate property `ID`
+            Schema(name="users").string("id").string("id")
+            # SchemaError: Duplicate property `id`
             ```
         """
         return SchemaProperty.has_unique_names(properties)
