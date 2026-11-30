@@ -844,6 +844,112 @@ def test_remove_should_raise_property_not_found_when_path_does_not_exist():
         schema.remove("email")
 
 
+def test_rename_property_should_rename_property():
+    # Arrange
+    schema = Schema(name="users").string("email", required=True, description="Contact email")
+
+    # Act
+    schema.rename_property("email", "email_address")
+
+    # Assert
+    actual = schema["email_address"].model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "name": "email_address",
+        "logicalType": "string",
+        "required": True,
+        "description": "Contact email",
+    }
+    assert actual == expected
+
+
+def test_rename_property_should_return_same_schema():
+    # Arrange
+    schema = Schema(name="users").string("email")
+
+    # Act
+    result = schema.rename_property("email", "email_address")
+
+    # Assert
+    assert result is schema
+
+
+def test_rename_property_should_rename_nested_property():
+    # Arrange
+    schema = Schema(name="users").object("profile").string("profile.bio").string("profile.city")
+
+    # Act
+    schema.rename_property("profile.bio", "biography")
+
+    # Assert
+    actual = list(schema.flatten())
+    expected = ["profile", "profile.biography", "profile.city"]
+    assert actual == expected
+
+
+def test_rename_property_should_rename_property_inside_array_of_objects():
+    # Arrange
+    schema = Schema(name="users").array("friends", of="object").integer("friends.age")
+
+    # Act
+    schema.rename_property("friends.age", "years")
+
+    # Assert
+    actual = list(schema.flatten())
+    expected = ["friends", "friends.years"]
+    assert actual == expected
+
+
+def test_rename_property_should_keep_nested_properties():
+    # Arrange
+    schema = Schema(name="users").object("profile").string("profile.bio")
+
+    # Act
+    schema.rename_property("profile", "details")
+
+    # Assert
+    actual = list(schema.flatten())
+    expected = ["details", "details.bio"]
+    assert actual == expected
+
+
+def test_rename_property_should_change_case_of_its_own_name():
+    # Arrange
+    schema = Schema(name="users").string("email")
+
+    # Act
+    schema.rename_property("email", "Email")
+
+    # Assert
+    actual = list(schema.flatten())
+    expected = ["Email"]
+    assert actual == expected
+
+
+def test_rename_property_should_raise_property_not_found_when_path_does_not_exist():
+    # Arrange
+    schema = Schema(name="users").string("name")
+
+    # Act / Assert
+    with pytest.raises(PropertyNotFoundError):
+        schema.rename_property("email", "email_address")
+
+
+@pytest.mark.parametrize(
+    "new_name, message",
+    [
+        ("NAME", "Duplicate property `NAME`"),
+        ("", "Every nested property must have a name"),
+    ],
+)
+def test_rename_property_should_raise_schema_error_when_new_name_is_invalid(new_name, message):
+    # Arrange
+    schema = Schema(name="users").string("name").string("email")
+
+    # Act / Assert
+    with pytest.raises(SchemaError, match=message):
+        schema.rename_property("email", new_name)
+
+
 def test_flatten_should_return_properties_by_path_with_parents_first():
     # Arrange
     schema = (

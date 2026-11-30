@@ -395,6 +395,42 @@ class Schema(Element):
         parent.remove(path.name)
         return self
 
+    def rename_property(self, path: str | Iterable[str], new_name: str) -> Schema:
+        """
+        Renames the property at the given path. Its type, documentation and
+        nested properties stay the same.
+
+        Raises PropertyNotFoundError when there is no such property, and
+        SchemaError when the new name is empty or a sibling already has it.
+        Names ignore case.
+
+        Examples:
+
+            ```python
+            schema.rename_property("email", "email_address")
+            schema.rename_property("profile.bio", "biography")
+
+            schema.rename_property("id", "EMAIL")
+            # SchemaError: Duplicate property `EMAIL`
+            ```
+        """
+        path = PropertyPath(path)
+
+        parent = self[path.parents] if path.parents else self.root
+        property = self[path]
+        sibling = parent.child(new_name)
+
+        SchemaError.raise_if(
+            not new_name,
+            "Every nested property must have a name",
+        ).raise_if(
+            sibling is not None and sibling is not property,
+            f"Duplicate property `{new_name}`",
+        )
+
+        property.rename(new_name)
+        return self
+
     def string(
         self,
         path: str | Iterable[str],
