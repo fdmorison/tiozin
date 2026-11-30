@@ -3,7 +3,14 @@ from __future__ import annotations
 from typing import Any, ClassVar, Self
 
 import pydantic as pyd
+from pygments.styles import get_all_styles
+from rich.console import Console
+from rich.syntax import RICH_SYNTAX_THEMES, Syntax
 
+from tiozin.utils import default
+
+from ..exceptions import SchemaError
+from ..utils import SchemaYamlLexer
 from .authoritative_definition import AuthoritativeDefinition
 from .custom_property import CustomProperty
 from .enums import LogicalType, TiozinCustomProperty
@@ -12,6 +19,9 @@ from .quality import Quality
 from .relationship import Relationship
 from .stable_id import StableId
 from .synonym import Synonym
+
+TERMINAL_BACKGROUND = "default"
+DEFAULT_THEME = "solarized-dark"
 
 
 class Element(Model):
@@ -153,6 +163,37 @@ class Element(Model):
         """
         self.name = name
         return self
+
+    def show(self, theme: str = None) -> None:
+        """
+        Prints this schema or property as colored YAML.
+
+        The theme is the name of any Pygments style, such as "dracula" or
+        "nord". It is "solarized-dark" by default.
+
+        Raises SchemaError if the theme does not exist.
+
+        Examples:
+
+            ```python
+            schema.show()
+            schema["profile.bio"].show("dracula")
+            ```
+        """
+        theme = default(theme, DEFAULT_THEME)
+
+        SchemaError.raise_if_not_in(
+            theme,
+            [*RICH_SYNTAX_THEMES, *get_all_styles()],
+        )
+
+        yaml = Syntax(
+            self.to_yaml(),
+            SchemaYamlLexer(),
+            theme=theme,
+            background_color=TERMINAL_BACKGROUND,
+        )
+        Console().print(yaml)
 
     @pyd.model_validator(mode="before")
     @classmethod

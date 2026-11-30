@@ -397,7 +397,7 @@ properties:
 
 Shortcuts accept the same keyword attributes as the other builders, and the options that apply to them, such as `minimum` on `int8` or `minLength` on `varchar`. Builders still accept a `logicalTypeOptions` dict, and merge it with the options given as keyword arguments. If both set the same option, the keyword argument wins. The options a shortcut implies, such as the `i8` format of `int8`, win over both. So `int8("a", minimum=1, logicalTypeOptions={"minimum": 5, "maximum": 9})` ends with `minimum: 1` and `maximum: 9`.
 
-A few operations reshape the whole schema. `normalize_field_names()` renames every property to snake case by default, or to another case such as `"camel"`. `sort()` orders properties by name at every level, and `show()` prints the schema as colored YAML:
+A few operations reshape the whole schema. `normalize_field_names()` renames every property to snake case by default, or to another case such as `"camel"`, and `sort()` orders properties by name at every level:
 
 ```python
 schema = Schema(name="users").string("First Name").object("Home Address")
@@ -408,6 +408,26 @@ list(schema.normalize_field_names().flatten())
 ```
 
 Every operation in this section changes the schema in place and returns it. Call `clone()` first to keep the original.
+
+`show()` prints the schema as colored YAML. A property has it too, and prints only itself, nested properties included:
+
+```python
+schema["home_address"].show()
+```
+
+```yaml
+name: home_address
+logicalType: object
+properties:
+- name: zip_code
+  logicalType: string
+```
+
+The colors come from the `solarized-dark` theme by default. Any [Pygments style](https://pygments.org/styles/) works as a theme, such as `"dracula"` or `"nord"`, and an unknown name raises `SchemaError`:
+
+```python
+schema["home_address.zip_code"].show("dracula")
+```
 
 ### Set the Logical Type of a Property
 

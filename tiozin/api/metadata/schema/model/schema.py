@@ -5,9 +5,6 @@ from collections.abc import Iterable
 from typing import Any, Literal, Unpack
 
 import pydantic as pyd
-from pygments.styles import get_all_styles
-from rich.console import Console
-from rich.syntax import RICH_SYNTAX_THEMES, Syntax
 
 from tiozin.utils import default
 
@@ -15,7 +12,6 @@ from ..converters import SchemaConverter
 from ..exceptions import SchemaError
 from ..merges import BackwardCompatibleEvolution, DocumentationMerge
 from ..typehint import BasePropertyKwargs
-from ..utils import SchemaYamlLexer
 from .context import Context
 from .element import Element
 from .enums import (
@@ -32,8 +28,6 @@ from .path import PropertyPath
 from .property import SchemaProperty
 from .relationship import Relationship
 
-TERMINAL_BACKGROUND = "default"
-DEFAULT_THEME = "solarized-dark"
 DEFAULT_PHYSICAL_TYPE = "table"
 
 
@@ -118,37 +112,6 @@ class Schema(Element):
         return SchemaProperty.model_construct(
             logicalType=LogicalType.OBJECT, properties=self.properties
         )
-
-    def show(self, theme: str = None) -> None:
-        """
-        Prints this schema as colored YAML.
-
-        The theme is the name of any Pygments style, such as "dracula" or
-        "nord". It is "solarized-dark" by default.
-
-        Raises SchemaError if the theme does not exist.
-
-        Examples:
-
-            ```python
-            schema.show()
-            schema.show("dracula")
-            ```
-        """
-        theme = default(theme, DEFAULT_THEME)
-
-        SchemaError.raise_if_not_in(
-            theme,
-            [*RICH_SYNTAX_THEMES, *get_all_styles()],
-        )
-
-        yaml = Syntax(
-            self.to_yaml(),
-            SchemaYamlLexer(),
-            theme=theme,
-            background_color=TERMINAL_BACKGROUND,
-        )
-        Console().print(yaml)
 
     def to_format(self, format: str, **options) -> Any:
         """
