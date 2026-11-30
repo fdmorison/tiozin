@@ -1538,6 +1538,156 @@ def test_to_type_should_leave_property_unchanged_when_argument_is_invalid(type, 
     assert actual == expected
 
 
+@pytest.mark.parametrize(
+    "builder, expected",
+    [
+        (Property.of_string, {"logicalType": "string"}),
+        (Property.of_integer, {"logicalType": "integer"}),
+        (Property.of_number, {"logicalType": "number"}),
+        (Property.of_boolean, {"logicalType": "boolean"}),
+        (Property.of_date, {"logicalType": "date"}),
+        (Property.of_timestamp, {"logicalType": "timestamp"}),
+        (Property.of_time, {"logicalType": "time"}),
+        (Property.of_object, {"logicalType": "object"}),
+        (
+            Property.of_time_millis,
+            {
+                "logicalType": "time",
+                "customProperties": [{"property": "timeUnit", "value": "millis"}],
+            },
+        ),
+        (
+            Property.of_time_micros,
+            {
+                "logicalType": "time",
+                "customProperties": [{"property": "timeUnit", "value": "micros"}],
+            },
+        ),
+        (
+            Property.of_time_nanos,
+            {
+                "logicalType": "time",
+                "customProperties": [{"property": "timeUnit", "value": "nanos"}],
+            },
+        ),
+        (
+            Property.of_timestamp_millis,
+            {
+                "logicalType": "timestamp",
+                "customProperties": [{"property": "timeUnit", "value": "millis"}],
+            },
+        ),
+        (
+            Property.of_timestamp_micros,
+            {
+                "logicalType": "timestamp",
+                "customProperties": [{"property": "timeUnit", "value": "micros"}],
+            },
+        ),
+        (
+            Property.of_timestamp_nanos,
+            {
+                "logicalType": "timestamp",
+                "customProperties": [{"property": "timeUnit", "value": "nanos"}],
+            },
+        ),
+        (
+            Property.of_timestamp_ntz,
+            {"logicalType": "timestamp", "logicalTypeOptions": {"timezone": False}},
+        ),
+        (Property.of_int8, {"logicalType": "integer", "logicalTypeOptions": {"format": "i8"}}),
+        (Property.of_int16, {"logicalType": "integer", "logicalTypeOptions": {"format": "i16"}}),
+        (Property.of_int32, {"logicalType": "integer", "logicalTypeOptions": {"format": "i32"}}),
+        (Property.of_int64, {"logicalType": "integer", "logicalTypeOptions": {"format": "i64"}}),
+        (Property.of_int128, {"logicalType": "integer", "logicalTypeOptions": {"format": "i128"}}),
+        (Property.of_uint8, {"logicalType": "integer", "logicalTypeOptions": {"format": "u8"}}),
+        (Property.of_uint16, {"logicalType": "integer", "logicalTypeOptions": {"format": "u16"}}),
+        (Property.of_uint32, {"logicalType": "integer", "logicalTypeOptions": {"format": "u32"}}),
+        (Property.of_uint64, {"logicalType": "integer", "logicalTypeOptions": {"format": "u64"}}),
+        (Property.of_uint128, {"logicalType": "integer", "logicalTypeOptions": {"format": "u128"}}),
+        (Property.of_float32, {"logicalType": "number", "logicalTypeOptions": {"format": "f32"}}),
+        (Property.of_float64, {"logicalType": "number", "logicalTypeOptions": {"format": "f64"}}),
+        (Property.of_uuid, {"logicalType": "string", "logicalTypeOptions": {"format": "uuid"}}),
+        (Property.of_varchar, {"logicalType": "string"}),
+        (
+            Property.of_char,
+            {"logicalType": "string", "logicalTypeOptions": {"minLength": 1, "maxLength": 1}},
+        ),
+        (
+            Property.of_binary,
+            {"logicalType": "string", "customProperties": [{"property": "binary", "value": True}]},
+        ),
+    ],
+)
+def test_of_type_should_build_property_of_its_type(builder, expected):
+    # Act
+    result = builder()
+
+    # Assert
+    actual = result.model_dump(mode="json", exclude_unset=True)
+    assert actual == expected
+
+
+def test_of_type_should_set_attributes():
+    # Act
+    result = Property.of_decimal(10, 2, description="Order price")
+
+    # Assert
+    actual = result.model_dump(mode="json", exclude_unset=True)
+    expected = {
+        "logicalType": "number",
+        "description": "Order price",
+        "customProperties": [
+            {"property": "precision", "value": 10},
+            {"property": "scale", "value": 2},
+        ],
+    }
+    assert actual == expected
+
+
+def test_with_options_should_prefer_options_over_logical_type_options_over_current_options():
+    # Arrange
+    prop = Property(
+        logicalType="integer",
+        logicalTypeOptions={"format": "i32", "minimum": 0, "maximum": 10, "multipleOf": 1},
+    )
+    options = IntegerOptions(maximum=20, multipleOf=2)
+
+    # Act
+    result = prop.with_options(options, multipleOf=5)
+
+    # Assert
+    actual = result.logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
+    expected = {"format": "i32", "minimum": 0, "maximum": 20, "multipleOf": 5}
+    assert actual == expected
+
+
+def test_with_options_should_ignore_options_given_as_none():
+    # Arrange
+    prop = Property(logicalType="integer", logicalTypeOptions={"minimum": 0})
+
+    # Act
+    prop.with_options({"maximum": 20}, minimum=None)
+
+    # Assert
+    actual = prop.logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
+    expected = {"minimum": 0, "maximum": 20}
+    assert actual == expected
+
+
+def test_with_options_should_leave_property_unchanged_when_no_option_is_given():
+    # Arrange
+    prop = Property(name="age", logicalType="integer")
+
+    # Act
+    prop.with_options(None, minimum=None)
+
+    # Assert
+    actual = prop.model_dump(exclude_unset=True)
+    expected = {"name": "age", "logicalType": "integer"}
+    assert actual == expected
+
+
 def test_require_should_mark_property_as_required():
     # Arrange
     prop = Property(name="age", logicalType="integer")
