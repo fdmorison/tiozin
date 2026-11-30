@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import warnings
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import Any, Literal, Unpack
 
 import pydantic as pyd
 from pygments.styles import get_all_styles
@@ -14,19 +14,20 @@ from tiozin.utils import default
 from ..converters import SchemaConverter
 from ..exceptions import SchemaError
 from ..merges import BackwardCompatibleEvolution, DocumentationMerge
+from ..typehint import BasePropertyKwargs
 from ..utils import SchemaYamlLexer
 from .context import Context
 from .element import Element
 from .enums import (
     Case,
+    DistanceMetric,
     IntegerFormat,
     LogicalType,
     NumberFormat,
-    TiozinLogicalType,
     TiozinTimeUnit,
     VectorElementType,
 )
-from .map import Map
+from .options import LogicalTypeOptions
 from .path import PropertyPath
 from .property import Property
 from .relationship import Relationship
@@ -356,6 +357,24 @@ class Schema(Element):
         parent.add(new_property)
         return self
 
+    def add_property(self, path: str | Iterable[str], property: Property) -> Schema:
+        """
+        Adds the property at the given path, which names it. The parent must
+        already exist and be composite.
+
+        Examples:
+
+            ```python
+            schema.add_property("age", Property.of_int32(required=True))
+            ```
+        """
+        path = PropertyPath(path)
+        property.name = path.name
+
+        parent = self[path.parents] if path.parents else self.root
+        parent.add(property)
+        return self
+
     def remove(self, path: str | Iterable[str]) -> Schema:
         """
         Removes the property at the given path.
@@ -374,114 +393,680 @@ class Schema(Element):
         parent.remove(path.name)
         return self
 
-    def string(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.STRING, **attributes)
+    def string(
+        self,
+        path: str | Iterable[str],
+        *,
+        minLength: int = None,
+        maxLength: int = None,
+        pattern: str = None,
+        format: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_string(
+            minLength=minLength,
+            maxLength=maxLength,
+            pattern=pattern,
+            format=format,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def integer(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.INTEGER, **attributes)
+    def integer(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: IntegerFormat | str = None,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_integer(
+            format=format,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def number(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.NUMBER, **attributes)
+    def number(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: NumberFormat | str = None,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_number(
+            format=format,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def boolean(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.BOOLEAN, **attributes)
+    def boolean(
+        self,
+        path: str | Iterable[str],
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_boolean(
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def date(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.DATE, **attributes)
+    def date(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_date(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def timestamp(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.TIMESTAMP, **attributes)
+    def timestamp(
+        self,
+        path: str | Iterable[str],
+        timeUnit: TiozinTimeUnit | str = None,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_timestamp(
+            timeUnit,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def time(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.TIME, **attributes)
+    def time(
+        self,
+        path: str | Iterable[str],
+        timeUnit: TiozinTimeUnit | str = None,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_time(
+            timeUnit,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def time_millis(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.time(path, timeUnit=TiozinTimeUnit.MILLIS, **attributes)
+    def time_millis(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_time_millis(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def time_micros(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.time(path, timeUnit=TiozinTimeUnit.MICROS, **attributes)
+    def time_micros(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_time_micros(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def time_nanos(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.time(path, timeUnit=TiozinTimeUnit.NANOS, **attributes)
+    def time_nanos(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_time_nanos(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def timestamp_millis(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.timestamp(path, timeUnit=TiozinTimeUnit.MILLIS, **attributes)
+    def timestamp_millis(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_timestamp_millis(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def timestamp_micros(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.timestamp(path, timeUnit=TiozinTimeUnit.MICROS, **attributes)
+    def timestamp_micros(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_timestamp_micros(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def timestamp_nanos(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.timestamp(path, timeUnit=TiozinTimeUnit.NANOS, **attributes)
+    def timestamp_nanos(
+        self,
+        path: str | Iterable[str],
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_timestamp_nanos(
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def timestamp_ntz(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, timezone=False)
-        return self.timestamp(path, logicalTypeOptions=options, **attributes)
+    def timestamp_ntz(
+        self,
+        path: str | Iterable[str],
+        timeUnit: TiozinTimeUnit | str = None,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_timestamp_ntz(
+            timeUnit,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def int8(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.INT8)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def int8(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_int8(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def int16(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.INT16)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def int16(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_int16(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def int32(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.INT32)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def int32(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_int32(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def int64(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.INT64)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def int64(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_int64(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def int128(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.INT128)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def int128(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_int128(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def uint8(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.UINT8)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def uint8(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_uint8(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def uint16(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.UINT16)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def uint16(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_uint16(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def uint32(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.UINT32)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def uint32(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_uint32(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def uint64(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.UINT64)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def uint64(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_uint64(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def uint128(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=IntegerFormat.UINT128)
-        return self.integer(path, logicalTypeOptions=options, **attributes)
+    def uint128(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_uint128(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def float32(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=NumberFormat.FLOAT32)
-        return self.number(path, logicalTypeOptions=options, **attributes)
+    def float32(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_float32(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def float64(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=NumberFormat.FLOAT64)
-        return self.number(path, logicalTypeOptions=options, **attributes)
+    def float64(
+        self,
+        path: str | Iterable[str],
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_float64(
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
     def decimal(
-        self, path: str | Iterable[str], precision: int, scale: int = None, **attributes
+        self,
+        path: str | Iterable[str],
+        precision: int,
+        scale: int = None,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        return self.number(path, precision=precision, scale=scale, **attributes)
+        p = Property.of_decimal(
+            precision,
+            scale,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def uuid(self, path: str | Iterable[str], **attributes) -> Schema:
-        options = with_options(attributes, format=TiozinLogicalType.UUID)
-        return self.string(path, logicalTypeOptions=options, **attributes)
+    def uuid(
+        self,
+        path: str | Iterable[str],
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_uuid(
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def varchar(self, path: str | Iterable[str], length: int = None, **attributes) -> Schema:
-        if length is None:
-            return self.string(path, **attributes)
+    def varchar(
+        self,
+        path: str | Iterable[str],
+        length: int = None,
+        *,
+        minLength: int = None,
+        pattern: str = None,
+        format: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_varchar(
+            length,
+            minLength=minLength,
+            pattern=pattern,
+            format=format,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-        options = with_options(attributes, maxLength=length)
-        return self.string(path, logicalTypeOptions=options, **attributes)
-
-    def char(self, path: str | Iterable[str], length: int = None, **attributes) -> Schema:
+    def char(
+        self,
+        path: str | Iterable[str],
+        length: int = None,
+        *,
+        pattern: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
         if length not in (None, 1):
             warnings.warn(
                 "`length` of `char` is deprecated and will be removed in the next major "
@@ -490,22 +1075,57 @@ class Schema(Element):
                 stacklevel=2,
             )
 
-        length = default(length, 1)
-        options = with_options(attributes, minLength=length, maxLength=length)
-        return self.string(path, logicalTypeOptions=options, **attributes)
+        p = Property.of_char(
+            pattern=pattern,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        ).with_options(minLength=length, maxLength=length)
+        return self.add_property(path, p)
 
-    def binary(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.string(path, binary=True, **attributes)
+    def binary(
+        self,
+        path: str | Iterable[str],
+        *,
+        minLength: int = None,
+        maxLength: int = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_binary(
+            minLength=minLength,
+            maxLength=maxLength,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def fixed(self, path: str | Iterable[str], size: int, **attributes) -> Schema:
-        return self.binary(path, typeSize=size, **attributes)
+    def fixed(
+        self,
+        path: str | Iterable[str],
+        size: int,
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_fixed(
+            size,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
     def vector(
         self,
         path: str | Iterable[str],
         of: VectorElementType | str = None,
         dimensions: int = None,
-        **attributes,
+        *,
+        distanceMetric: DistanceMetric | str = None,
+        embeddingModel: str = None,
+        embeddingModelVersion: str = None,
+        normalized: bool = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
         """
         Adds a vector of `dimensions` elements of the `of` type, float32 by
@@ -517,17 +1137,46 @@ class Schema(Element):
             schema.vector("embedding", of="bfloat16", dimensions=1536)
             ```
         """
-        vector = Property().to_vector(of, dimensions)
-        options = with_options(
-            attributes,
-            **vector.logicalTypeOptions.model_dump(exclude_unset=True),
+        p = Property.of_vector(
+            of,
+            dimensions,
+            distanceMetric=distanceMetric,
+            embeddingModel=embeddingModel,
+            embeddingModelVersion=embeddingModelVersion,
+            normalized=normalized,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
         )
-        return self.add(path, LogicalType.VECTOR, logicalTypeOptions=options, **attributes)
+        return self.add_property(path, p)
 
-    def object(self, path: str | Iterable[str], **attributes) -> Schema:
-        return self.add(path, LogicalType.OBJECT, **attributes)
+    def object(
+        self,
+        path: str | Iterable[str],
+        *,
+        minProperties: int = None,
+        maxProperties: int = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
+        p = Property.of_object(
+            minProperties=minProperties,
+            maxProperties=maxProperties,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
-    def array(self, path: str | Iterable[str], of: LogicalType | str, **attributes) -> Schema:
+    def array(
+        self,
+        path: str | Iterable[str],
+        of: LogicalType | str,
+        *,
+        minItems: int = None,
+        maxItems: int = None,
+        uniqueItems: bool = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Schema:
         """
         Adds an array whose elements have the given logical type. Add
         properties to an array of objects through the array path.
@@ -541,34 +1190,32 @@ class Schema(Element):
             schema.string("friends.name")
             ```
         """
-        element = Property(logicalType=str(of))
-        return self.add(path, LogicalType.ARRAY, items=element, **attributes)
+        p = Property.of_array(
+            of,
+            minItems=minItems,
+            maxItems=maxItems,
+            uniqueItems=uniqueItems,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
+        )
+        return self.add_property(path, p)
 
     def map(
         self,
         path: str | Iterable[str],
         value: LogicalType | str,
         key: LogicalType | str = None,
-        **attributes,
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
     ) -> Schema:
-        """
-        Adds a map with the given value type. Keys are strings by default.
-
-        Examples:
-
-            ```python
-            schema.map("scores", value="integer")
-            schema.map("counts_by_day", value="integer", key="date")
-
-            schema.map("addresses", value="object")
-            schema.string("addresses.city")
-            ```
-        """
-        map_definition = Map(
-            key=Property(logicalType=str(default(key, LogicalType.STRING))),
-            value=Property(logicalType=str(value)),
+        p = Property.of_map(
+            value,
+            key,
+            logicalTypeOptions=logicalTypeOptions,
+            **attributes,
         )
-        return self.add(path, LogicalType.MAP, map=map_definition, **attributes)
+        return self.add_property(path, p)
 
     @pyd.field_validator("properties")
     @classmethod
@@ -621,15 +1268,3 @@ class Schema(Element):
 
     def __contains__(self, path: str | Iterable[str]) -> bool:
         return path in self.root
-
-
-def with_options(attributes: dict[str, Any], **options) -> dict[str, Any]:
-    """
-    Removes the logical type options from the attributes and returns them
-    with the given options added, so a shortcut keeps the options a caller
-    passes.
-    """
-    given = attributes.pop("logicalTypeOptions", None)
-    if isinstance(given, pyd.BaseModel):
-        given = given.model_dump(exclude_unset=True)
-    return {**(given or {}), **options}
