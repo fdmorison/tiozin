@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from typing import Any, ClassVar, Self
+from typing import Any, ClassVar, Self, Unpack
 
 import pydantic as pyd
 
@@ -9,10 +9,12 @@ from tiozin import config
 from tiozin.utils import default
 
 from ..exceptions import PropertyNotFoundError, SchemaError
+from ..typehint import BasePropertyKwargs
 from .element import Element
 from .enum_value import EnumValue
 from .enums import (
     Case,
+    DistanceMetric,
     IntegerFormat,
     LogicalType,
     NumberFormat,
@@ -424,6 +426,935 @@ class Property(Element):
         self.logicalType = LogicalType(logical_type)
         self.physicalType = None
         self.model_fields_set.discard("physicalType")
+        return self
+
+    @classmethod
+    def of_string(
+        cls,
+        *,
+        minLength: int = None,
+        maxLength: int = None,
+        pattern: str = None,
+        format: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.STRING,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            minLength=minLength,
+            maxLength=maxLength,
+            pattern=pattern,
+            format=format,
+        )
+
+    @classmethod
+    def of_integer(
+        cls,
+        *,
+        format: IntegerFormat | str = None,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_number(
+        cls,
+        *,
+        format: NumberFormat | str = None,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.NUMBER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_boolean(
+        cls,
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.BOOLEAN,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+        )
+
+    @classmethod
+    def of_date(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.DATE,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_timestamp(
+        cls,
+        timeUnit: TiozinTimeUnit | str = None,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        if timeUnit is not None:
+            attributes["timeUnit"] = timeUnit
+
+        p = cls(
+            logicalType=LogicalType.TIMESTAMP,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+        )
+
+    @classmethod
+    def of_time(
+        cls,
+        timeUnit: TiozinTimeUnit | str = None,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        if timeUnit is not None:
+            attributes["timeUnit"] = timeUnit
+
+        p = cls(
+            logicalType=LogicalType.TIME,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_time_millis(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.TIME,
+            timeUnit=TiozinTimeUnit.MILLIS,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_time_micros(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.TIME,
+            timeUnit=TiozinTimeUnit.MICROS,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_time_nanos(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.TIME,
+            timeUnit=TiozinTimeUnit.NANOS,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_timestamp_millis(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.TIMESTAMP,
+            timeUnit=TiozinTimeUnit.MILLIS,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+        )
+
+    @classmethod
+    def of_timestamp_micros(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.TIMESTAMP,
+            timeUnit=TiozinTimeUnit.MICROS,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+        )
+
+    @classmethod
+    def of_timestamp_nanos(
+        cls,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        defaultTimezone: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.TIMESTAMP,
+            timeUnit=TiozinTimeUnit.NANOS,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            defaultTimezone=defaultTimezone,
+        )
+
+    @classmethod
+    def of_timestamp_ntz(
+        cls,
+        timeUnit: TiozinTimeUnit | str = None,
+        *,
+        format: str = None,
+        minimum: str = None,
+        maximum: str = None,
+        exclusiveMinimum: str = None,
+        exclusiveMaximum: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        if timeUnit is not None:
+            attributes["timeUnit"] = timeUnit
+
+        p = cls(
+            logicalType=LogicalType.TIMESTAMP,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=format,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            timezone=False,
+        )
+
+    @classmethod
+    def of_int8(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.INT8,
+        )
+
+    @classmethod
+    def of_int16(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.INT16,
+        )
+
+    @classmethod
+    def of_int32(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.INT32,
+        )
+
+    @classmethod
+    def of_int64(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.INT64,
+        )
+
+    @classmethod
+    def of_int128(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.INT128,
+        )
+
+    @classmethod
+    def of_uint8(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.UINT8,
+        )
+
+    @classmethod
+    def of_uint16(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.UINT16,
+        )
+
+    @classmethod
+    def of_uint32(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.UINT32,
+        )
+
+    @classmethod
+    def of_uint64(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.UINT64,
+        )
+
+    @classmethod
+    def of_uint128(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.INTEGER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=IntegerFormat.UINT128,
+        )
+
+    @classmethod
+    def of_float32(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.NUMBER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=NumberFormat.FLOAT32,
+        )
+
+    @classmethod
+    def of_float64(
+        cls,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.NUMBER,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+            format=NumberFormat.FLOAT64,
+        )
+
+    @classmethod
+    def of_decimal(
+        cls,
+        precision: int,
+        scale: int = None,
+        *,
+        multipleOf: int | float = None,
+        minimum: int | float = None,
+        maximum: int | float = None,
+        exclusiveMinimum: int | float = None,
+        exclusiveMaximum: int | float = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.NUMBER,
+            precision=precision,
+            scale=scale,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            multipleOf=multipleOf,
+            minimum=minimum,
+            maximum=maximum,
+            exclusiveMinimum=exclusiveMinimum,
+            exclusiveMaximum=exclusiveMaximum,
+        )
+
+    @classmethod
+    def of_uuid(
+        cls,
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.STRING,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            format=TiozinLogicalType.UUID,
+        )
+
+    @classmethod
+    def of_varchar(
+        cls,
+        length: int = None,
+        *,
+        minLength: int = None,
+        pattern: str = None,
+        format: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.STRING,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            minLength=minLength,
+            pattern=pattern,
+            format=format,
+            maxLength=length,
+        )
+
+    @classmethod
+    def of_char(
+        cls,
+        *,
+        pattern: str = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.STRING,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            pattern=pattern,
+            minLength=1,
+            maxLength=1,
+        )
+
+    @classmethod
+    def of_binary(
+        cls,
+        *,
+        minLength: int = None,
+        maxLength: int = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.STRING,
+            binary=True,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            minLength=minLength,
+            maxLength=maxLength,
+        )
+
+    @classmethod
+    def of_fixed(
+        cls,
+        size: int,
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.STRING,
+            binary=True,
+            typeSize=size,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+        )
+
+    @classmethod
+    def of_vector(
+        cls,
+        of: VectorElementType | str = None,
+        dimensions: int = None,
+        *,
+        distanceMetric: DistanceMetric | str = None,
+        embeddingModel: str = None,
+        embeddingModelVersion: str = None,
+        normalized: bool = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        vector = cls().to_vector(of, dimensions)
+
+        p = cls(
+            logicalType=LogicalType.VECTOR,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            distanceMetric=distanceMetric,
+            embeddingModel=embeddingModel,
+            embeddingModelVersion=embeddingModelVersion,
+            normalized=normalized,
+            **vector.logicalTypeOptions.model_dump(exclude_unset=True),
+        )
+
+    @classmethod
+    def of_object(
+        cls,
+        *,
+        minProperties: int = None,
+        maxProperties: int = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.OBJECT,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            minProperties=minProperties,
+            maxProperties=maxProperties,
+        )
+
+    @classmethod
+    def of_array(
+        cls,
+        of: LogicalType | str,
+        *,
+        minItems: int = None,
+        maxItems: int = None,
+        uniqueItems: bool = None,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        p = cls(
+            logicalType=LogicalType.ARRAY,
+            items=cls(logicalType=str(of)),
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+            minItems=minItems,
+            maxItems=maxItems,
+            uniqueItems=uniqueItems,
+        )
+
+    @classmethod
+    def of_map(
+        cls,
+        value: LogicalType | str,
+        key: LogicalType | str = None,
+        *,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **attributes: Unpack[BasePropertyKwargs],
+    ) -> Self:
+        map_definition = Map(
+            key=cls(logicalType=str(default(key, LogicalType.STRING))),
+            value=cls(logicalType=str(value)),
+        )
+
+        p = cls(
+            logicalType=LogicalType.MAP,
+            map=map_definition,
+            **attributes,
+        )
+        return p.with_options(
+            logicalTypeOptions,
+        )
+
+    def with_options(
+        self,
+        logicalTypeOptions: LogicalTypeOptions | dict[str, Any] = None,
+        **options,
+    ) -> Self:
+        """
+        Merges the given logical type options and options into the logical
+        type options of this property. The options win over the logical type
+        options, and an option given as None counts as not set.
+
+        Examples:
+
+            ```python
+            Property.of_int32().with_options({"minimum": 0}, maximum=100)
+            ```
+        """
+        current = self.logicalTypeOptions
+        current = current.model_dump(exclude_unset=True) if current else {}
+
+        given = logicalTypeOptions
+        given = given.model_dump(exclude_unset=True) if isinstance(given, pyd.BaseModel) else given
+
+        options = {name: value for name, value in options.items() if value is not None}
+
+        if not given and not options:
+            return self
+
+        self.logicalTypeOptions = {**current, **(given or {}), **options}
         return self
 
     def to_type(

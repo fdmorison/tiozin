@@ -347,7 +347,43 @@ properties:
 
 The plain builders already have defaults. Spark and Avro conversions treat an `integer` as 64-bit, a `number` as a 64-bit float, and `time` and `timestamp` in microseconds, and a timestamp carries its timezone. `int64`, `float64`, `time_micros`, and `timestamp_micros` write those defaults into the schema explicitly.
 
-Shortcuts accept the same keyword attributes as the other builders. Options passed in `logicalTypeOptions` are kept next to the ones the shortcut adds. If both set the same option, the shortcut's value wins.
+Builders also take the options of their type as keyword arguments, using the ODCS option names:
+
+- `integer`, `number`, and their shortcuts: `multipleOf`, `minimum`, `maximum`, `exclusiveMinimum`, and `exclusiveMaximum`.
+- `string`: `minLength`, `maxLength`, `pattern`, and `format`.
+- `date`, `time`, and `timestamp`: `format`, `minimum`, `maximum`, `exclusiveMinimum`, and `exclusiveMaximum`, plus `defaultTimezone` on `timestamp`.
+- `array`: `minItems`, `maxItems`, and `uniqueItems`.
+- `object`: `minProperties` and `maxProperties`.
+- `vector`: `distanceMetric`, `embeddingModel`, `embeddingModelVersion`, and `normalized`.
+
+Each option lands in `logicalTypeOptions`:
+
+```python
+schema = (
+    Schema(name="people")
+    .int8("age", minimum=0, maximum=120)
+    .string("code", maxLength=10, pattern="^[A-Z]+$")
+)
+print(schema.to_yaml())
+```
+
+```yaml
+name: people
+properties:
+- name: age
+  logicalType: integer
+  logicalTypeOptions:
+    format: i8
+    minimum: 0
+    maximum: 120
+- name: code
+  logicalType: string
+  logicalTypeOptions:
+    maxLength: 10
+    pattern: ^[A-Z]+$
+```
+
+Shortcuts accept the same keyword attributes as the other builders, and the options that apply to them, such as `minimum` on `int8` or `minLength` on `varchar`. Builders still accept a `logicalTypeOptions` dict, and merge it with the options given as keyword arguments. If both set the same option, the keyword argument wins. The options a shortcut implies, such as the `i8` format of `int8`, win over both. So `int8("a", minimum=1, logicalTypeOptions={"minimum": 5, "maximum": 9})` ends with `minimum: 1` and `maximum: 9`.
 
 A few operations reshape the whole schema. `normalize_field_names()` renames every property to snake case by default, or to another case such as `"camel"`. `sort()` orders properties by name at every level, and `show()` prints the schema as colored YAML:
 

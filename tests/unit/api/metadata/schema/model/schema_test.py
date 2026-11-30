@@ -100,6 +100,41 @@ def test_add_should_raise_schema_error_when_parent_cannot_hold_properties():
         schema.add("name.first", "string")
 
 
+def test_add_property_should_add_property_named_after_path():
+    # Arrange
+    schema = Schema(name="users")
+    prop = Property(logicalType="integer", required=True)
+
+    # Act
+    result = schema.add_property("age", prop)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [{"name": "age", "logicalType": "integer", "required": True}],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_add_property_inside_object():
+    # Arrange
+    schema = Schema(name="users").object("profile")
+    prop = Property(logicalType="integer")
+
+    # Act
+    schema.add_property("profile.age", prop)
+
+    # Assert
+    actual = schema["profile"].model_dump(exclude_unset=True)
+    expected = {
+        "name": "profile",
+        "logicalType": "object",
+        "properties": [{"name": "age", "logicalType": "integer"}],
+    }
+    assert actual == expected
+
+
 @pytest.mark.parametrize(
     "builder, expected",
     [
@@ -447,38 +482,155 @@ def test_shortcut_should_keep_given_logical_type_options():
     schema = Schema(name="users")
 
     # Act
-    schema.uuid("id", logicalTypeOptions={"pattern": "^[0-9a-f-]+$"})
+    schema.uuid("id", logicalTypeOptions={"maxLength": 36})
 
     # Assert
     actual = schema["id"].logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
-    expected = {"pattern": "^[0-9a-f-]+$", "format": "uuid"}
+    expected = {"maxLength": 36, "format": "uuid"}
     assert actual == expected
 
 
 def test_shortcut_should_keep_given_logical_type_options_when_given_as_options_model():
     # Arrange
     schema = Schema(name="users")
-    options = StringOptions(pattern="^[0-9a-f-]+$")
+    options = StringOptions(maxLength=36)
 
     # Act
     schema.uuid("id", logicalTypeOptions=options)
 
     # Assert
     actual = schema["id"].logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
-    expected = {"pattern": "^[0-9a-f-]+$", "format": "uuid"}
+    expected = {"maxLength": 36, "format": "uuid"}
     assert actual == expected
 
 
-def test_shortcut_should_override_given_logical_type_option_with_its_own():
+@pytest.mark.parametrize(
+    "shortcut, options, expected",
+    [
+        (Schema.uuid, {"format": "email"}, {"format": "uuid"}),
+        (Schema.int8, {"format": "i64"}, {"format": "i8"}),
+        (Schema.float32, {"format": "f64"}, {"format": "f32"}),
+        (Schema.char, {"maxLength": 5}, {"minLength": 1, "maxLength": 1}),
+        (Schema.timestamp_ntz, {"timezone": True}, {"timezone": False}),
+    ],
+)
+def test_shortcut_should_override_given_logical_type_option_with_its_own(
+    shortcut, options, expected
+):
     # Arrange
     schema = Schema(name="users")
 
     # Act
-    schema.uuid("id", logicalTypeOptions={"format": "email"})
+    shortcut(schema, "field", logicalTypeOptions=options)
 
     # Assert
-    actual = schema["id"].logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
-    expected = {"format": "uuid"}
+    actual = schema["field"].logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "builder, arguments, expected",
+    [
+        (
+            Schema.string,
+            {"minLength": 1, "maxLength": 50, "pattern": "^[a-z]+$"},
+            {"minLength": 1, "maxLength": 50, "pattern": "^[a-z]+$"},
+        ),
+        (Schema.string, {"format": "email"}, {"format": "email"}),
+        (Schema.integer, {"format": "i32", "multipleOf": 2}, {"format": "i32", "multipleOf": 2}),
+        (
+            Schema.integer,
+            {"exclusiveMinimum": 0, "exclusiveMaximum": 10},
+            {"exclusiveMinimum": 0, "exclusiveMaximum": 10},
+        ),
+        (
+            Schema.number,
+            {"format": "f32", "minimum": 0.5, "maximum": 9.5},
+            {"format": "f32", "minimum": 0.5, "maximum": 9.5},
+        ),
+        (
+            Schema.date,
+            {"format": "yyyy-MM-dd", "minimum": "2026-01-01"},
+            {"format": "yyyy-MM-dd", "minimum": "2026-01-01"},
+        ),
+        (
+            Schema.timestamp,
+            {"defaultTimezone": "UTC", "maximum": "2026-12-31T00:00:00Z"},
+            {"defaultTimezone": "UTC", "maximum": "2026-12-31T00:00:00Z"},
+        ),
+        (Schema.time, {"exclusiveMaximum": "23:00:00"}, {"exclusiveMaximum": "23:00:00"}),
+        (Schema.time_millis, {"minimum": "08:00:00"}, {"minimum": "08:00:00"}),
+        (Schema.timestamp_millis, {"defaultTimezone": "UTC"}, {"defaultTimezone": "UTC"}),
+        (
+            Schema.timestamp_ntz,
+            {"minimum": "2026-01-01T00:00:00"},
+            {"minimum": "2026-01-01T00:00:00", "timezone": False},
+        ),
+        (Schema.int8, {"minimum": 1, "maximum": 9}, {"format": "i8", "minimum": 1, "maximum": 9}),
+        (Schema.uint32, {"multipleOf": 4}, {"format": "u32", "multipleOf": 4}),
+        (Schema.float64, {"exclusiveMinimum": 0}, {"format": "f64", "exclusiveMinimum": 0}),
+        (Schema.decimal, {"precision": 10, "scale": 2, "minimum": 0}, {"minimum": 0}),
+        (Schema.varchar, {"length": 20, "minLength": 3}, {"minLength": 3, "maxLength": 20}),
+        (
+            Schema.char,
+            {"pattern": "^[A-F]$"},
+            {"pattern": "^[A-F]$", "minLength": 1, "maxLength": 1},
+        ),
+        (Schema.binary, {"maxLength": 64}, {"maxLength": 64}),
+        (
+            Schema.object,
+            {"minProperties": 1, "maxProperties": 5},
+            {"minProperties": 1, "maxProperties": 5},
+        ),
+        (
+            Schema.array,
+            {"of": "string", "minItems": 1, "maxItems": 3, "uniqueItems": True},
+            {"minItems": 1, "maxItems": 3, "uniqueItems": True},
+        ),
+        (
+            Schema.vector,
+            {"dimensions": 3, "distanceMetric": "cosine", "normalized": True},
+            {
+                "elementType": "float32",
+                "dimensions": 3,
+                "distanceMetric": "cosine",
+                "normalized": True,
+            },
+        ),
+        (
+            Schema.vector,
+            {"dimensions": 3, "embeddingModel": "fake-model", "embeddingModelVersion": "1"},
+            {
+                "elementType": "float32",
+                "dimensions": 3,
+                "embeddingModel": "fake-model",
+                "embeddingModelVersion": "1",
+            },
+        ),
+    ],
+)
+def test_builder_should_write_given_options(builder, arguments, expected):
+    # Arrange
+    schema = Schema(name="users")
+
+    # Act
+    builder(schema, "field", **arguments)
+
+    # Assert
+    actual = schema["field"].logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
+    assert actual == expected
+
+
+def test_builder_should_prefer_given_option_over_logical_type_options():
+    # Arrange
+    schema = Schema(name="users")
+
+    # Act
+    schema.int8("age", minimum=1, logicalTypeOptions={"minimum": 5, "maximum": 9})
+
+    # Assert
+    actual = schema["age"].logicalTypeOptions.model_dump(mode="json", exclude_unset=True)
+    expected = {"format": "i8", "minimum": 1, "maximum": 9}
     assert actual == expected
 
 
