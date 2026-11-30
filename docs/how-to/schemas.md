@@ -257,6 +257,18 @@ schema["address.city"].logicalType
 
 Keyword arguments set ODCS attributes on the new property, such as `required` or `description`. The builders are `string`, `integer`, `number`, `boolean`, `date`, `timestamp`, `time`, `object`, `array`, `map`, and `vector`. `add()` accepts any logical type as its second argument, and `remove()` drops the property at a path.
 
+`rename_property()` gives the property at a path a new name and keeps its type, documentation, and nested properties. A path that does not exist raises `PropertyNotFoundError`. An empty name, or one a sibling already has, raises `SchemaError`, and names ignore case:
+
+```python
+schema.rename_property("email", "email_address").rename_property("address.city", "town")
+
+list(schema.flatten())
+# → ['id', 'email_address', 'address', 'address.town', 'tags']
+
+schema.rename_property("id", "EMAIL_ADDRESS")
+# → SchemaError: Duplicate property `EMAIL_ADDRESS`
+```
+
 Some types need a logical type plus an option or attribute, such as a 32-bit integer or a timestamp without timezone. Shortcut builders add both in one call:
 
 | Shortcut | Adds |
