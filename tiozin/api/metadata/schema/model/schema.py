@@ -400,7 +400,11 @@ class Schema(Element):
         """
         Adds the property at the given path, which names it. Parents that do
         not exist yet are created as objects, so "address.street" also adds
-        the object "address". A parent that already exists must be composite.
+        the object "address". A parent followed by "[]" is created as an array
+        of objects, and by "[N]" as an array of at most N items, such as in
+        "friends[10].name". A last name followed by "[]" or "[N]" adds an array
+        of the property type, such as "tags[]" in `string("tags[]")`. A parent
+        that already exists must be composite.
 
         Examples:
 
@@ -417,8 +421,16 @@ class Schema(Element):
 
         parent = self.root
 
-        for name in path.parents:
+        for index, name in enumerate(path.parents):
             child = parent.child(name)
+
+            if child is None and path.is_array(index):
+                child = SchemaProperty.of_array(
+                    LogicalType.OBJECT,
+                    name=name,
+                    maxItems=path.max_items(index),
+                )
+                parent.add(child)
 
             if child is None:
                 child = SchemaProperty.of_object(name=name)
@@ -426,7 +438,15 @@ class Schema(Element):
 
             parent = child
 
-        parent.add(property)
+        parent.add(
+            SchemaProperty.of_array(
+                property.logicalType,
+                name=path.name,
+                maxItems=path.max_items(len(path) - 1),
+            )
+            if path.is_array(len(path) - 1)
+            else property
+        )
         return self
 
     def remove(self, path: str | Iterable[str]) -> Schema:

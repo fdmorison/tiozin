@@ -274,13 +274,34 @@ A parent created this way has no attributes of its own. To give it some, such as
 Schema(name="users").object("address", required=True).string("address.street")
 ```
 
-Only objects are created this way, so an array parent must be declared first. Without `array()`, the path `friends.name` makes `friends` an object:
+A parent followed by `[]` is created as an array of objects instead, and one followed by `[N]` as an array of at most N items:
 
 ```python
-Schema(name="users").array("friends", of="object").string("friends.name")
+schema = Schema(name="users").string("friends[10].name")
+
+list(schema.flatten())
+# → ['friends', 'friends.name']
+
+schema["friends"].logicalType
+# → 'array'
+
+schema["friends"].logicalTypeOptions.maxItems
+# → 10
 ```
 
-A parent that already exists must be able to hold nested properties, as an object or an array of objects does. Adding `name.first` under a `string` property raises `SchemaError`.
+A last name followed by `[]` or `[N]` adds an array of the property type. `string("tags[]")` adds `tags` as an array of strings, and `int32("scores[3]")` adds `scores` as an array of integers of at most 3 items:
+
+```python
+schema = Schema(name="users").string("tags[]")
+
+schema["tags"].logicalType
+# → 'array'
+
+schema["tags"].items.logicalType
+# → 'string'
+```
+
+The brackets only matter when the parent does not exist yet, since a parent that already exists is reused as it is. That parent must be able to hold nested properties, as an object or an array of objects does. Adding `name.first` under a `string` property raises `SchemaError`.
 
 `rename_property()` gives the property at a path a new name and keeps its type, documentation, and nested properties. A path that does not exist raises `PropertyNotFoundError`. An empty name, or one a sibling already has, raises `SchemaError`, and names are case sensitive:
 

@@ -200,6 +200,142 @@ def test_add_property_should_create_missing_parents_at_every_depth():
     assert actual == expected
 
 
+def test_add_property_should_create_missing_parent_marked_as_array_as_array_of_objects():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("friends[].name", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "friends",
+                "logicalType": "array",
+                "items": {
+                    "logicalType": "object",
+                    "properties": [{"name": "name", "logicalType": "string"}],
+                },
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_create_missing_parent_marked_with_max_items_as_bounded_array():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("friends[10].name", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "friends",
+                "logicalType": "array",
+                "logicalTypeOptions": {"maxItems": 10},
+                "items": {
+                    "logicalType": "object",
+                    "properties": [{"name": "name", "logicalType": "string"}],
+                },
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_create_missing_parents_marked_as_arrays_at_every_depth():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("friends[].pets[2].name", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "friends",
+                "logicalType": "array",
+                "items": {
+                    "logicalType": "object",
+                    "properties": [
+                        {
+                            "name": "pets",
+                            "logicalType": "array",
+                            "logicalTypeOptions": {"maxItems": 2},
+                            "items": {
+                                "logicalType": "object",
+                                "properties": [{"name": "name", "logicalType": "string"}],
+                            },
+                        }
+                    ],
+                },
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_add_array_of_property_type_when_name_marked_as_array():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("tags[]", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "tags",
+                "logicalType": "array",
+                "items": {"logicalType": "string"},
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_add_bounded_array_of_property_type_when_name_marked_with_max_items():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="integer")
+
+    # Act
+    schema.add_property("scores[3]", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "scores",
+                "logicalType": "array",
+                "logicalTypeOptions": {"maxItems": 3},
+                "items": {"logicalType": "integer"},
+            }
+        ],
+    }
+    assert actual == expected
+
+
 def test_add_property_should_keep_existing_parent_as_is():
     # Arrange
     schema = Schema(name="users").object("address", required=True, description="Home address")
@@ -225,6 +361,29 @@ def test_add_property_should_keep_existing_parent_as_is():
     assert actual == expected
 
 
+def test_add_property_should_keep_existing_parent_as_is_when_marked_as_array():
+    # Arrange
+    schema = Schema(name="users").object("friends")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("friends[].name", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "friends",
+                "logicalType": "object",
+                "properties": [{"name": "name", "logicalType": "string"}],
+            }
+        ],
+    }
+    assert actual == expected
+
+
 def test_add_property_should_raise_schema_error_when_parent_cannot_hold_properties():
     # Arrange
     schema = Schema(name="users").string("address")
@@ -233,6 +392,16 @@ def test_add_property_should_raise_schema_error_when_parent_cannot_hold_properti
     # Act / Assert
     with pytest.raises(SchemaError):
         schema.add_property("address.street", prop)
+
+
+def test_add_property_should_raise_schema_error_when_name_marked_as_nested_array():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        schema.add_property("tags[][]", prop)
 
 
 @pytest.mark.parametrize(
