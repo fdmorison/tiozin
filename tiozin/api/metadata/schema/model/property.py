@@ -1969,6 +1969,24 @@ class SchemaProperty(Element):
         """
         return {path: property for path, property in self.flatten().items() if property.required}
 
+    def find_undocumented_fields(self) -> dict[str, SchemaProperty]:
+        """
+        The nested properties without a description, by their full path, in
+        schema order. A blank description counts as no description.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_undocumented_fields())
+            # ['bio', 'profile.phone']
+            ```
+        """
+        return {
+            path: property
+            for path, property in self.flatten().items()
+            if not (property.description or "").strip()
+        }
+
     @pyd.field_validator("properties")
     @classmethod
     def has_unique_names(

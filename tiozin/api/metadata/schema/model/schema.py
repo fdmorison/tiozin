@@ -286,6 +286,22 @@ class Schema(Element):
         """
         return self.root.find_required_fields()
 
+    def find_undocumented_fields(self) -> dict[str, SchemaProperty]:
+        """
+        The properties without a description, by their full path, in schema
+        order. A blank description counts as no description.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").integer("id", description="User id.").string("bio")
+
+            list(schema.find_undocumented_fields())
+            # ['bio']
+            ```
+        """
+        return self.root.find_undocumented_fields()
+
     def normalize_field_names(self, case: str = None) -> Schema:
         """
         Renames every property to the given case, snake by default. See `Case`
