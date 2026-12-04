@@ -513,6 +513,44 @@ list(schema.find_required_fields())
 # → ['order_id', 'tenant_id', 'customer.email']
 ```
 
+`summary()` gathers these roles into a single dict, naming each property by its full path. `fields` counts every property, nested ones and object parents included. `primary_keys`, `partitions`, and `required` list the paths of the primary key, partition, and required properties. Each classification found in the schema, such as `"pii"`, gets a key of its own with the paths that have it:
+
+```python
+schema = (
+    Schema(name="users")
+    .integer("id", primaryKey=True, required=True)
+    .string("email", classification="pii")
+)
+
+schema.summary()
+# → {
+#     "fields": 2,
+#     "primary_keys": ["id"],
+#     "partitions": [],
+#     "required": ["id"],
+#     "pii": ["email"],
+# }
+```
+
+`summary()` returns the dict and prints nothing. To read the same summary in the terminal, call `show_summary()`. It prints the summary as colored YAML:
+
+```python
+schema.show_summary()
+```
+
+```yaml
+fields: 2
+primary_keys:
+- id
+partitions: []
+required:
+- id
+pii:
+- email
+```
+
+Like `show()`, it uses the `solarized-dark` theme by default and accepts any [Pygments style](https://pygments.org/styles/), such as `schema.show_summary("dracula")`. An unknown theme raises `SchemaError`.
+
 ## Evolve a Schema and Copy Its Documentation
 
 `evolve()` merges an observed schema, such as one converted from the data, into a contract schema while keeping backward compatibility:

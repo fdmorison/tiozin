@@ -5,15 +5,19 @@ from collections.abc import Iterable
 from typing import Any, Literal, Unpack
 
 import pydantic as pyd
+from pygments.styles import get_all_styles
+from rich.console import Console
+from rich.syntax import RICH_SYNTAX_THEMES, Syntax
 
-from tiozin.utils import default
+from tiozin.utils import default, dump_yaml
 
 from ..converters import SchemaConverter
 from ..exceptions import SchemaError
 from ..merges import BackwardCompatibleEvolution, DocumentationMerge
 from ..typehint import BasePropertyKwargs
+from ..utils import SchemaYamlLexer
 from .context import Context
-from .element import Element
+from .element import DEFAULT_THEME, TERMINAL_BACKGROUND, Element
 from .enums import (
     Case,
     DistanceMetric,
@@ -462,6 +466,80 @@ class Schema(Element):
 
         property.rename(new_name)
         return self
+
+    def summary(self) -> dict[str, Any]:
+        """
+        The roles of the properties, by their full path.
+
+        Has the number of properties in `fields`, and the paths of the primary
+        key, partition and required properties in `primary_keys`, `partitions`
+        and `required`. Each classification found in the schema, such as "pii",
+        is a key of its own with the paths that have it.
+
+        Examples:
+
+            ```python
+            schema = (
+                Schema(name="users")
+                .integer("id", primaryKey=True, required=True)
+                .string("email", classification="pii")
+            )
+
+            schema.summary()
+            # {
+            #     "fields": 2,
+            #     "primary_keys": ["id"],
+            #     "partitions": [],
+            #     "required": ["id"],
+            #     "pii": ["email"],
+            # }
+            ```
+        """
+        properties = self.flatten()
+        classifications: dict[str, list[str]] = {}
+
+        for path, property in properties.items():
+            if property.classification is not None:
+                classifications.setdefault(property.classification, []).append(path)
+
+        return {
+            "fields": len(properties),
+            "primary_keys": list(self.find_primary_keys()),
+            "partitions": list(self.find_partition_columns()),
+            "required": list(self.find_required_fields()),
+            **classifications,
+        }
+
+    def show_summary(self, theme: str = None) -> None:
+        """
+        Prints the summary of this schema as colored YAML.
+
+        The theme is the name of any Pygments style, such as "dracula" or
+        "nord". It is "solarized-dark" by default.
+
+        Raises SchemaError if the theme does not exist.
+
+        Examples:
+
+            ```python
+            schema.show_summary()
+            schema.show_summary("dracula")
+            ```
+        """
+        theme = default(theme, DEFAULT_THEME)
+
+        SchemaError.raise_if_not_in(
+            theme,
+            [*RICH_SYNTAX_THEMES, *get_all_styles()],
+        )
+
+        yaml = Syntax(
+            dump_yaml(self.summary()),
+            SchemaYamlLexer(),
+            theme=theme,
+            background_color=TERMINAL_BACKGROUND,
+        )
+        Console().print(yaml)
 
     def string(
         self,

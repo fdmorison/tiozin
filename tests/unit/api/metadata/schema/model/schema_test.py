@@ -1213,6 +1213,104 @@ def test_find_primary_keys_should_return_empty_when_schema_has_no_properties():
     assert actual == expected
 
 
+def test_summary_should_report_property_roles():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .integer("id", primaryKey=True, required=True)
+        .integer("year", partitioned=True)
+        .string("email", classification="pii")
+    )
+
+    # Act
+    result = schema.summary()
+
+    # Assert
+    actual = result
+    expected = {
+        "fields": 3,
+        "primary_keys": ["id"],
+        "partitions": ["year"],
+        "required": ["id"],
+        "pii": ["email"],
+    }
+    assert actual == expected
+
+
+def test_summary_should_report_nested_properties_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .object("address")
+        .string("address.street", required=True, classification="pii")
+        .string("address.country", partitioned=True)
+        .array("contacts", of="object")
+        .integer("contacts.id", primaryKey=True)
+    )
+
+    # Act
+    result = schema.summary()
+
+    # Assert
+    actual = result
+    expected = {
+        "fields": 5,
+        "primary_keys": ["contacts.id"],
+        "partitions": ["address.country"],
+        "required": ["address.street"],
+        "pii": ["address.street"],
+    }
+    assert actual == expected
+
+
+def test_summary_should_group_paths_by_each_classification():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("email", classification="pii")
+        .string("country", classification="public")
+        .string("salary", classification="confidential")
+        .object("address")
+        .string("address.street", classification="pii")
+        .string("address.city", classification="public")
+        .string("bio")
+    )
+
+    # Act
+    result = schema.summary()
+
+    # Assert
+    actual = result
+    expected = {
+        "fields": 7,
+        "primary_keys": [],
+        "partitions": [],
+        "required": [],
+        "pii": ["email", "address.street"],
+        "public": ["country", "address.city"],
+        "confidential": ["salary"],
+    }
+    assert actual == expected
+
+
+def test_summary_should_return_empty_roles_when_schema_has_no_properties():
+    # Arrange
+    schema = Schema(name="users")
+
+    # Act
+    result = schema.summary()
+
+    # Assert
+    actual = result
+    expected = {
+        "fields": 0,
+        "primary_keys": [],
+        "partitions": [],
+        "required": [],
+    }
+    assert actual == expected
+
+
 def test_sort_should_sort_properties_by_name_ignoring_case_at_every_level():
     # Arrange
     schema = (
@@ -1485,6 +1583,32 @@ def test_show_should_raise_schema_error_when_theme_is_unknown():
     # Act / Assert
     with pytest.raises(SchemaError, match="Invalid value 'draculaa'. Must be one of:"):
         schema.show("draculaa")
+
+
+def test_show_summary_should_print_summary_as_yaml(capsys):
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .integer("id", primaryKey=True, required=True)
+        .string("email", classification="pii")
+    )
+
+    # Act
+    schema.show_summary()
+
+    # Assert
+    actual = capsys.readouterr().out
+    expected = "fields: 2\nprimary_keys:\n- id\npartitions: []\nrequired:\n- id\npii:\n- email\n\n"
+    assert actual == expected
+
+
+def test_show_summary_should_raise_schema_error_when_theme_is_unknown():
+    # Arrange
+    schema = Schema(name="users")
+
+    # Act / Assert
+    with pytest.raises(SchemaError, match="Invalid value 'draculaa'. Must be one of:"):
+        schema.show_summary("draculaa")
 
 
 def test_evolve_should_add_observed_property_as_optional():
