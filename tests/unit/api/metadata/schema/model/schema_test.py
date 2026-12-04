@@ -1325,6 +1325,37 @@ def test_find_required_fields_should_return_required_properties():
     assert actual == expected
 
 
+def test_find_undocumented_fields_should_return_properties_without_description():
+    # Arrange
+    schema = Schema(name="users").integer("id", description="User id.").string("bio")
+
+    # Act
+    result = schema.find_undocumented_fields()
+
+    # Assert
+    actual = list(result)
+    expected = ["bio"]
+    assert actual == expected
+
+
+def test_find_undocumented_fields_should_return_properties_with_blank_description():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .integer("id", description="User id.")
+        .string("bio", description="")
+        .string("nickname", description="   ")
+    )
+
+    # Act
+    result = schema.find_undocumented_fields()
+
+    # Assert
+    actual = list(result)
+    expected = ["bio", "nickname"]
+    assert actual == expected
+
+
 def test_find_primary_keys_should_order_by_position_with_unpositioned_last():
     # Arrange
     schema = (
@@ -1436,6 +1467,26 @@ def test_find_required_fields_should_find_nested_properties_by_full_path():
     # Assert
     actual = list(result)
     expected = ["profile.name", "contacts.email"]
+    assert actual == expected
+
+
+def test_find_undocumented_fields_should_find_nested_properties_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .object("profile", description="User profile.")
+        .string("profile.name", description="Full name.")
+        .string("profile.phone")
+        .array("contacts", of="object", description="User contacts.")
+        .string("contacts.email")
+    )
+
+    # Act
+    result = schema.find_undocumented_fields()
+
+    # Assert
+    actual = list(result)
+    expected = ["profile.phone", "contacts.email"]
     assert actual == expected
 
 
