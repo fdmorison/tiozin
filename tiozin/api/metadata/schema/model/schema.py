@@ -469,7 +469,7 @@ class Schema(Element):
 
     def summary(self) -> dict[str, Any]:
         """
-        The roles of the properties, by their full path.
+        What the properties are, by their full path.
 
         Has the number of properties in `fields`, and the paths of the primary
         key, partition and required properties in `primary_keys`, `partitions`

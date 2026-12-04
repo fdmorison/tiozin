@@ -1213,7 +1213,7 @@ def test_find_primary_keys_should_return_empty_when_schema_has_no_properties():
     assert actual == expected
 
 
-def test_summary_should_report_property_roles():
+def test_summary_should_report_primary_keys_partitions_and_required():
     # Arrange
     schema = (
         Schema(name="users")
@@ -1293,7 +1293,7 @@ def test_summary_should_group_paths_by_each_classification():
     assert actual == expected
 
 
-def test_summary_should_return_empty_roles_when_schema_has_no_properties():
+def test_summary_should_return_empty_lists_when_schema_has_no_properties():
     # Arrange
     schema = Schema(name="users")
 

@@ -513,7 +513,7 @@ list(schema.find_required_fields())
 # → ['order_id', 'tenant_id', 'customer.email']
 ```
 
-`summary()` gathers these roles into a single dict, naming each property by its full path. `fields` counts every property, nested ones and object parents included. `primary_keys`, `partitions`, and `required` list the paths of the primary key, partition, and required properties. Each classification found in the schema, such as `"pii"`, gets a key of its own with the paths that have it:
+`summary()` gathers what these four methods find into a single dict, naming each property by its full path. `fields` counts every property, nested ones and object parents included. `primary_keys`, `partitions`, and `required` list the paths of the primary key, partition, and required properties. Each classification found in the schema, such as `"pii"`, gets a key of its own with the paths that have it:
 
 ```python
 schema = (
