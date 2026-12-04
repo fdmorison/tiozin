@@ -39,6 +39,7 @@ from .options import (
     VectorOptions,
 )
 from .path import PATH_SEPARATOR, PropertyPath
+from .properties import SchemaProperties
 from .relationship import Relationship
 
 NO_POSITION = -1
@@ -1864,7 +1865,7 @@ class SchemaProperty(Element):
 
         return self
 
-    def flatten(self) -> dict[str, SchemaProperty]:
+    def flatten(self) -> SchemaProperties:
         """
         Every nested property by its full path, such as "friends.name".
         Parents come before their children.
@@ -1879,7 +1880,7 @@ class SchemaProperty(Element):
             # ['name']
             ```
         """
-        flattened = {}
+        flattened = SchemaProperties()
 
         for child in self.children():
             flattened[child.name] = child
@@ -1889,7 +1890,7 @@ class SchemaProperty(Element):
 
         return flattened
 
-    def find_primary_keys(self) -> dict[str, SchemaProperty]:
+    def find_primary_keys(self) -> SchemaProperties:
         """
         The nested properties in the primary key by their full path, in the
         order of their `primaryKeyPosition`. Properties without a position
@@ -1911,9 +1912,9 @@ class SchemaProperty(Element):
                 key[1].primaryKeyPosition,
             )
         )
-        return dict(keys)
+        return SchemaProperties(keys)
 
-    def find_partition_columns(self) -> dict[str, SchemaProperty]:
+    def find_partition_columns(self) -> SchemaProperties:
         """
         The nested properties the data is partitioned by, by their full path,
         in the order of their `partitionKeyPosition`. Properties without a
@@ -1935,9 +1936,9 @@ class SchemaProperty(Element):
                 column[1].partitionKeyPosition,
             )
         )
-        return dict(columns)
+        return SchemaProperties(columns)
 
-    def find_fields_classified_as(self, classification: str) -> dict[str, SchemaProperty]:
+    def find_fields_classified_as(self, classification: str) -> SchemaProperties:
         """
         The nested properties with the given `classification`, such as "pii",
         by their full path, in schema order.
@@ -1949,13 +1950,13 @@ class SchemaProperty(Element):
             # ['email', 'profile.phone']
             ```
         """
-        return {
-            path: property
+        return SchemaProperties(
+            (path, property)
             for path, property in self.flatten().items()
             if property.classification == classification
-        }
+        )
 
-    def find_required_fields(self) -> dict[str, SchemaProperty]:
+    def find_required_fields(self) -> SchemaProperties:
         """
         The nested properties marked as required, by their full path, in
         schema order.
@@ -1967,9 +1968,11 @@ class SchemaProperty(Element):
             # ['id', 'email']
             ```
         """
-        return {path: property for path, property in self.flatten().items() if property.required}
+        return SchemaProperties(
+            (path, property) for path, property in self.flatten().items() if property.required
+        )
 
-    def find_undocumented_fields(self) -> dict[str, SchemaProperty]:
+    def find_undocumented_fields(self) -> SchemaProperties:
         """
         The nested properties without a description, by their full path, in
         schema order. A blank description counts as no description.
@@ -1981,11 +1984,11 @@ class SchemaProperty(Element):
             # ['bio', 'profile.phone']
             ```
         """
-        return {
-            path: property
+        return SchemaProperties(
+            (path, property)
             for path, property in self.flatten().items()
             if not (property.description or "").strip()
-        }
+        )
 
     @pyd.field_validator("properties")
     @classmethod

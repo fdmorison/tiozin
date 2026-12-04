@@ -29,6 +29,7 @@ from .enums import (
 )
 from .options import LogicalTypeOptions
 from .path import PropertyPath
+from .properties import SchemaProperties
 from .property import SchemaProperty
 from .relationship import Relationship
 
@@ -199,7 +200,7 @@ class Schema(Element):
     def to_avro(self, **options) -> dict[str, Any]:
         return self.to_format("avro", **options)
 
-    def flatten(self) -> dict[str, SchemaProperty]:
+    def flatten(self) -> SchemaProperties:
         """
         Every property by its full path, such as "friends.name". Parents come
         before their children.
@@ -216,7 +217,7 @@ class Schema(Element):
         """
         return self.root.flatten()
 
-    def find_primary_keys(self) -> dict[str, SchemaProperty]:
+    def find_primary_keys(self) -> SchemaProperties:
         """
         The properties in the primary key by their full path, in the order of
         their `primaryKeyPosition`. Properties without a position come last,
@@ -235,7 +236,7 @@ class Schema(Element):
         """
         return self.root.find_primary_keys()
 
-    def find_partition_columns(self) -> dict[str, SchemaProperty]:
+    def find_partition_columns(self) -> SchemaProperties:
         """
         The properties the data is partitioned by, by their full path, in the
         order of their `partitionKeyPosition`. Properties without a position
@@ -254,7 +255,7 @@ class Schema(Element):
         """
         return self.root.find_partition_columns()
 
-    def find_fields_classified_as(self, classification: str) -> dict[str, SchemaProperty]:
+    def find_fields_classified_as(self, classification: str) -> SchemaProperties:
         """
         The properties with the given `classification`, such as "pii", by
         their full path, in schema order.
@@ -270,7 +271,7 @@ class Schema(Element):
         """
         return self.root.find_fields_classified_as(classification)
 
-    def find_required_fields(self) -> dict[str, SchemaProperty]:
+    def find_required_fields(self) -> SchemaProperties:
         """
         The properties marked as required, by their full path, in schema
         order.
@@ -286,7 +287,7 @@ class Schema(Element):
         """
         return self.root.find_required_fields()
 
-    def find_undocumented_fields(self) -> dict[str, SchemaProperty]:
+    def find_undocumented_fields(self) -> SchemaProperties:
         """
         The properties without a description, by their full path, in schema
         order. A blank description counts as no description.
