@@ -148,6 +148,93 @@ def test_add_property_should_add_property_inside_object():
     assert actual == expected
 
 
+def test_add_property_should_create_missing_parent_as_object():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("address.street", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "address",
+                "logicalType": "object",
+                "properties": [{"name": "street", "logicalType": "string"}],
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_create_missing_parents_at_every_depth():
+    # Arrange
+    schema = Schema(name="users")
+    prop = SchemaProperty(logicalType="number")
+
+    # Act
+    schema.add_property("address.geo.lat", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "address",
+                "logicalType": "object",
+                "properties": [
+                    {
+                        "name": "geo",
+                        "logicalType": "object",
+                        "properties": [{"name": "lat", "logicalType": "number"}],
+                    }
+                ],
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_keep_existing_parent_as_is():
+    # Arrange
+    schema = Schema(name="users").object("address", required=True, description="Home address")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act
+    schema.add_property("address.street", prop)
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {
+                "name": "address",
+                "logicalType": "object",
+                "required": True,
+                "description": "Home address",
+                "properties": [{"name": "street", "logicalType": "string"}],
+            }
+        ],
+    }
+    assert actual == expected
+
+
+def test_add_property_should_raise_schema_error_when_parent_cannot_hold_properties():
+    # Arrange
+    schema = Schema(name="users").string("address")
+    prop = SchemaProperty(logicalType="string")
+
+    # Act / Assert
+    with pytest.raises(SchemaError):
+        schema.add_property("address.street", prop)
+
+
 @pytest.mark.parametrize(
     "builder, expected",
     [

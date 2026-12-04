@@ -234,7 +234,7 @@ Schema.from_format("avro", '{"type": "record", "name": "users", "fields": []}')
 
 ## Build a Schema in Code
 
-Each builder method adds one property and returns the schema, so the calls chain. A dotted path such as `address.city` adds a nested property, and its parent must already exist:
+Each builder method adds one property and returns the schema, so the calls chain. A dotted path such as `address.city` adds a nested property:
 
 ```python
 from tiozin import Schema
@@ -243,7 +243,6 @@ schema = (
     Schema(name="customers")
     .integer("id", required=True, primaryKey=True)
     .string("email", classification="pii")
-    .object("address")
     .string("address.city")
     .array("tags", of="string")
 )
@@ -256,6 +255,32 @@ schema["address.city"].logicalType
 ```
 
 Keyword arguments set ODCS attributes on the new property, such as `required` or `description`. The builders are `string`, `integer`, `number`, `boolean`, `date`, `timestamp`, `time`, `object`, `array`, `map`, and `vector`. `add()` accepts any logical type as its second argument, and `remove()` drops the property at a path.
+
+Parents that do not exist yet are created as objects. Adding `address.street` to an empty schema also adds the object `address`:
+
+```python
+schema = Schema(name="users").string("address.street")
+
+list(schema.flatten())
+# → ['address', 'address.street']
+
+schema["address"].logicalType
+# → 'object'
+```
+
+A parent created this way has no attributes of its own. To give it some, such as `required`, declare it with `object()` before its nested properties:
+
+```python
+Schema(name="users").object("address", required=True).string("address.street")
+```
+
+Only objects are created this way, so an array parent must be declared first. Without `array()`, the path `friends.name` makes `friends` an object:
+
+```python
+Schema(name="users").array("friends", of="object").string("friends.name")
+```
+
+A parent that already exists must be able to hold nested properties, as an object or an array of objects does. Adding `name.first` under a `string` property raises `SchemaError`.
 
 `rename_property()` gives the property at a path a new name and keeps its type, documentation, and nested properties. A path that does not exist raises `PropertyNotFoundError`. An empty name, or one a sibling already has, raises `SchemaError`, and names are case sensitive:
 
