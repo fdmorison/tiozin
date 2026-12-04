@@ -398,19 +398,34 @@ class Schema(Element):
 
     def add_property(self, path: str | Iterable[str], property: SchemaProperty) -> Schema:
         """
-        Adds the property at the given path, which names it. The parent must
-        already exist and be composite.
+        Adds the property at the given path, which names it. Parents that do
+        not exist yet are created as objects, so "address.street" also adds
+        the object "address". A parent that already exists must be composite.
 
         Examples:
 
             ```python
             schema.add_property("age", SchemaProperty.of_int32(required=True))
+
+            schema.add_property("address.street", SchemaProperty.of_string())
+            schema["address"].logicalType
+            # 'object'
             ```
         """
         path = PropertyPath(path)
         property.name = path.name
 
-        parent = self[path.parents] if path.parents else self.root
+        parent = self.root
+
+        for name in path.parents:
+            child = parent.child(name)
+
+            if child is None:
+                child = SchemaProperty.of_object(name=name)
+                parent.add(child)
+
+            parent = child
+
         parent.add(property)
         return self
 
