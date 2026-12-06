@@ -116,9 +116,10 @@ properties:
   required: false
 ```
 
-Three rules produce this result:
+Four rules drive the merge:
 
-- **Properties present in both schemas keep the contract's definition.** `id` stays required and stays the primary key, even though the observed `id` is neither.
+- **Properties present in both schemas keep the contract's definition.** `id` stays required and stays the primary key, even though the observed `id` is neither. Integer formats are the one exception, covered by the next rule.
+- **An integer in both schemas takes the observed format when it is larger and has the same sign.** A contract `integer("id")`, which is `i32`, becomes `i64` when the observed `id` comes from `int64("id")`. The format never narrows, so a contract `int64("id")` stays `i64` when the observed `id` is `i32`.
 - **New properties are added as optional, without key, uniqueness, or partitioning constraints.**
 - **Properties only in the contract are kept.**
 

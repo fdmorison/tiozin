@@ -365,6 +365,284 @@ def test_merge_should_preserve_target_type(contract: Schema, observed: Schema, e
     assert actual == expected
 
 
+def test_merge_should_promote_integer_to_larger_format():
+    # Arrange
+    contract = Schema(name="contract").int32("id")
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_integer_with_default_format_to_larger_format():
+    # Arrange
+    contract = Schema(name="contract").integer("id")
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_integer_to_default_format():
+    # Arrange
+    contract = Schema(name="contract").int8("id")
+    observed = Schema(name="observed").integer("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_unsigned_integer_to_larger_format():
+    # Arrange
+    contract = Schema(name="contract").uint8("id")
+    observed = Schema(name="observed").uint32("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "u32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_narrow_integer_format():
+    # Arrange
+    contract = Schema(name="contract").int64("id")
+    observed = Schema(name="observed").int32("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_narrow_integer_with_default_format():
+    # Arrange
+    contract = Schema(name="contract").integer("id")
+    observed = Schema(name="observed").int8("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer"},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_integer_with_same_format():
+    # Arrange
+    contract = Schema(name="contract").integer("id")
+    observed = Schema(name="observed").integer("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer"},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_promote_integer_with_different_sign():
+    # Arrange
+    contract = Schema(name="contract").int32("id")
+    observed = Schema(name="observed").uint64("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_contract_options_when_promoting_integer():
+    # Arrange
+    contract = Schema(name="contract").integer("id", logicalTypeOptions={"minimum": 0})
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "id",
+                "logicalType": "integer",
+                "logicalTypeOptions": {"format": "i64", "minimum": 0},
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_integer_array_items():
+    # Arrange
+    contract = Schema(
+        name="contract",
+        properties=[
+            SchemaProperty(
+                name="ids",
+                logicalType="array",
+                items=SchemaProperty(
+                    logicalType="integer",
+                    logicalTypeOptions={"format": "i32"},
+                ),
+            ),
+        ],
+    )
+    observed = Schema(
+        name="observed",
+        properties=[
+            SchemaProperty(
+                name="ids",
+                logicalType="array",
+                items=SchemaProperty(
+                    logicalType="integer",
+                    logicalTypeOptions={"format": "i64"},
+                ),
+            ),
+        ],
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "ids",
+                "logicalType": "array",
+                "items": {"logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_integer_map_values():
+    # Arrange
+    contract = Schema(
+        name="contract",
+        properties=[
+            SchemaProperty(
+                name="scores",
+                logicalType="map",
+                map={
+                    "key": SchemaProperty(logicalType="string"),
+                    "value": SchemaProperty(
+                        logicalType="integer",
+                        logicalTypeOptions={"format": "i32"},
+                    ),
+                },
+            ),
+        ],
+    )
+    observed = Schema(
+        name="observed",
+        properties=[
+            SchemaProperty(
+                name="scores",
+                logicalType="map",
+                map={
+                    "key": SchemaProperty(logicalType="string"),
+                    "value": SchemaProperty(
+                        logicalType="integer",
+                        logicalTypeOptions={"format": "i64"},
+                    ),
+                },
+            ),
+        ],
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "scores",
+                "logicalType": "map",
+                "map": {
+                    "key": {"logicalType": "string"},
+                    "value": {"logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+                },
+            },
+        ],
+    }
+    assert actual == expected
+
+
 def test_merge_should_add_property_whose_name_differs_only_by_case():
     # Arrange
     contract = Schema(name="contract").string("id")
