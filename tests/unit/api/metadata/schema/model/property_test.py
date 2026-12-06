@@ -1831,6 +1831,15 @@ def test_optional_should_mark_property_as_optional():
     assert actual == expected
 
 
+def test_optional_should_raise_schema_error_when_property_is_primary_key():
+    # Arrange
+    prop = SchemaProperty(name="id", logicalType="integer", primaryKey=True)
+
+    # Act / Assert
+    with pytest.raises(SchemaError, match="Primary key `id` cannot be optional"):
+        prop.optional()
+
+
 def test_find_all_fields_should_return_descendants_by_path():
     # Arrange
     prop = SchemaProperty(

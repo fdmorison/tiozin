@@ -1798,13 +1798,23 @@ class SchemaProperty(Element):
         """
         Marks this property as optional.
 
+        Raises SchemaError when this property is part of the primary key.
+
         Examples:
 
             ```python
             schema["email"].optional().required
             # False
+
+            schema["id"].optional()
+            # SchemaError: Primary key `id` cannot be optional
             ```
         """
+        SchemaError.raise_if(
+            self.primaryKey,
+            f"Primary key `{self.name}` cannot be optional",
+        )
+
         self.required = False
         return self
 
