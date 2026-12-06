@@ -1970,6 +1970,44 @@ def test_evolve_should_add_observed_property_as_optional():
     assert actual == expected
 
 
+def test_evolve_should_not_promote_integer_by_default():
+    # Arrange
+    contract = Schema(name="contract").integer("id")
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = contract.evolve(observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer"},
+        ],
+    }
+    assert actual == expected
+
+
+def test_evolve_should_promote_integer_when_numeric_promotion_is_allowed():
+    # Arrange
+    contract = Schema(name="contract").integer("id")
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = contract.evolve(observed, allow_numeric_promotion=True)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i64"}},
+        ],
+    }
+    assert actual == expected
+
+
 def test_document_from_should_copy_contract_documentation():
     # Arrange
     observed = Schema(name="observed").integer("id")
