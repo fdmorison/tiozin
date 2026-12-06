@@ -1,6 +1,6 @@
 import pytest
 
-from tiozin.api.metadata.schema.model import Case, LogicalType
+from tiozin.api.metadata.schema.model import Case, IntegerFormat, LogicalType
 
 
 @pytest.mark.parametrize(
@@ -109,3 +109,74 @@ def test_logical_type_repr_should_quote_value():
     actual = result
     expected = "'map'"
     assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "integer_format, expected",
+    [
+        (IntegerFormat.INT8, 8),
+        (IntegerFormat.INT64, 64),
+        (IntegerFormat.UINT32, 32),
+    ],
+)
+def test_integer_format_should_carry_bits(integer_format, expected):
+    # Act
+    result = integer_format.bits
+
+    # Assert
+    actual = result
+    assert actual == expected
+
+
+def test_integer_format_should_be_signed_when_format_is_int():
+    # Act
+    result = IntegerFormat.INT64.signed
+
+    # Assert
+    assert result is True
+
+
+def test_integer_format_should_be_unsigned_when_format_is_uint():
+    # Act
+    result = IntegerFormat.UINT8.signed
+
+    # Assert
+    assert result is False
+
+
+@pytest.mark.parametrize(
+    "smaller, larger",
+    [
+        (IntegerFormat.INT8, IntegerFormat.INT16),
+        (IntegerFormat.UINT32, IntegerFormat.UINT64),
+    ],
+)
+def test_integer_format_lt_should_pass_when_format_is_smaller_with_same_sign(smaller, larger):
+    # Act
+    result = smaller < larger
+
+    # Assert
+    assert result
+
+
+def test_integer_format_lt_should_not_pass_when_format_has_more_bits():
+    # Act
+    result = IntegerFormat.INT16 < IntegerFormat.INT8
+
+    # Assert
+    assert not result
+
+
+@pytest.mark.parametrize(
+    "smaller, larger",
+    [
+        (IntegerFormat.UINT8, IntegerFormat.INT16),
+        (IntegerFormat.INT8, IntegerFormat.UINT16),
+    ],
+)
+def test_integer_format_lt_should_not_pass_when_signs_differ(smaller, larger):
+    # Act
+    result = smaller < larger
+
+    # Assert
+    assert not result
