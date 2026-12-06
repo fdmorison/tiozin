@@ -1,6 +1,6 @@
 import pytest
 
-from tiozin.api.metadata.schema.model import Case, IntegerFormat, LogicalType
+from tiozin.api.metadata.schema.model import Case, IntegerFormat, LogicalType, NumberFormat
 
 
 @pytest.mark.parametrize(
@@ -177,6 +177,54 @@ def test_integer_format_lt_should_not_pass_when_format_has_more_bits():
 def test_integer_format_lt_should_not_pass_when_signs_differ(smaller, larger):
     # Act
     result = smaller < larger
+
+    # Assert
+    assert not result
+
+
+@pytest.mark.parametrize(
+    "number_format, expected",
+    [
+        (NumberFormat.FLOAT32, 32),
+        (NumberFormat.FLOAT64, 64),
+    ],
+)
+def test_number_format_should_carry_bits(number_format, expected):
+    # Act
+    result = number_format.bits
+
+    # Assert
+    actual = result
+    assert actual == expected
+
+
+def test_number_format_lt_should_pass_when_format_has_fewer_bits():
+    # Act
+    result = NumberFormat.FLOAT32 < NumberFormat.FLOAT64
+
+    # Assert
+    assert result
+
+
+def test_number_format_lt_should_not_pass_when_format_has_more_bits():
+    # Act
+    result = NumberFormat.FLOAT64 < NumberFormat.FLOAT32
+
+    # Assert
+    assert not result
+
+
+def test_number_format_lt_should_not_pass_when_formats_are_equal():
+    # Act
+    result = NumberFormat.FLOAT32 < NumberFormat.FLOAT32
+
+    # Assert
+    assert not result
+
+
+def test_number_format_lt_should_not_pass_when_other_is_integer_format():
+    # Act
+    result = NumberFormat.FLOAT32 < IntegerFormat.INT64
 
     # Assert
     assert not result

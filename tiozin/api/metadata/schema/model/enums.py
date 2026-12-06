@@ -103,8 +103,20 @@ class NumberFormat(LowerEnum):
     Open Data Contract Standard v3.2.0 defines them.
     """
 
-    FLOAT32 = "f32"
-    FLOAT64 = "f64"
+    FLOAT32 = "f32", 32
+    FLOAT64 = "f64", 64
+
+    def __new__(cls, value: str, bits: int) -> Self:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member.bits = bits
+        return member
+
+    def __lt__(self, other: object) -> bool:
+        """
+        Whether this format holds fewer bits than the other, such as f32 < f64.
+        """
+        return isinstance(other, NumberFormat) and self.bits < other.bits
 
 
 class VectorElementType(LowerEnum):
