@@ -247,6 +247,44 @@ address.city:
 
 See [Field Discovery](schema-api-reference.md#field-discovery) for details.
 
+### 7. Automatic Classification
+
+`auto_classify()` reads the field names and classifies as `sensitive` the ones that suggest data such as a password or a bank account, and as `pii` the ones that suggest personal data such as an email or an identity document. It recognizes names in English, Portuguese, Spanish, French, and German:
+
+```python
+schema = (
+    Schema(name="customers")
+    .string("cpf")
+    .string("Password")
+    .string("customerEmail")
+    .string("bank_account")
+    .string("bio")
+)
+
+schema.auto_classify().show()
+```
+
+```yaml
+name: customers
+properties:
+- name: cpf
+  logicalType: string
+  classification: pii
+- name: Password
+  logicalType: string
+  classification: sensitive
+- name: customerEmail
+  logicalType: string
+  classification: pii
+- name: bank_account
+  logicalType: string
+  classification: sensitive
+- name: bio
+  logicalType: string
+```
+
+See [`auto_classify()`](schema-api-reference.md#auto_classify) for details.
+
 ## Where to Go Next
 
 - [Writing Schemas](writing-schemas.md): write a schema in YAML or build it in Python, step by step.

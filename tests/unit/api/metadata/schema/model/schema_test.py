@@ -1539,6 +1539,323 @@ def test_find_fields_classified_as_should_match_exact_case():
     assert actual == expected
 
 
+def test_find_sensitive_candidates_should_return_sensitive_fields():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("Password")
+        .string("card_number")
+        .string("bank_account")
+        .string("bio")
+    )
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["Password", "card_number", "bank_account"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_return_pii_fields():
+    # Arrange
+    schema = Schema(name="users").string("customerEmail").string("cpf").string("bio")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["customerEmail", "cpf"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_skip_identity_documents():
+    # Arrange
+    schema = Schema(name="users").string("cpf").string("passport").string("Password")
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["Password"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_return_empty_when_no_name_matches():
+    # Arrange
+    schema = Schema(name="users").string("bio").string("description")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = result
+    expected = {}
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_find_nested_fields_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("card_number")
+        .object("account")
+        .string("account.Password")
+        .string("account.login_count")
+    )
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["card_number", "account.Password"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_find_nested_fields_by_full_path():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("customerEmail")
+        .object("home")
+        .string("home.zip_code")
+        .string("home.rooms")
+    )
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["customerEmail", "home.zip_code"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_skip_objects():
+    # Arrange
+    schema = Schema(name="users").object("address").string("address.street")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["address.street"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_skip_arrays_of_objects():
+    # Arrange
+    schema = Schema(name="users").array("addresses", of="object").string("addresses.street")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["addresses.street"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_return_arrays_of_strings():
+    # Arrange
+    schema = Schema(name="users").array("phones", of="string")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["phones"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_skip_classified_fields():
+    # Arrange
+    schema = (
+        Schema(name="users").string("password", classification="restricted").string("card_number")
+    )
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["card_number"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_skip_classified_fields():
+    # Arrange
+    schema = Schema(name="users").string("email", classification="public").string("phone")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["phone"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_return_fields_also_matching_pii_terms():
+    # Arrange
+    schema = Schema(name="users").string("email_password").string("customerEmail")
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["email_password"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_skip_fields_matching_sensitive_terms():
+    # Arrange
+    schema = Schema(name="users").string("email_password").string("customerEmail")
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["customerEmail"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_add_term_given_as_string():
+    # Arrange
+    schema = Schema(name="users").string("Password").string("nr_matricula")
+
+    # Act
+    result = schema.find_sensitive_candidates(terms="matricula")
+
+    # Assert
+    actual = list(result)
+    expected = ["Password", "nr_matricula"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_add_terms_given_as_list():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .string("nr_matricula")
+        .string("codigo_interno")
+        .string("cpf")
+        .string("bio")
+    )
+
+    # Act
+    result = schema.find_pii_candidates(terms=["matricula", "codigo_interno"])
+
+    # Assert
+    actual = list(result)
+    expected = ["nr_matricula", "codigo_interno", "cpf"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_normalize_given_terms():
+    # Arrange
+    schema = Schema(name="users").string("codigo_interno")
+
+    # Act
+    result = schema.find_pii_candidates(terms="Codigo Interno")
+
+    # Assert
+    actual = list(result)
+    expected = ["codigo_interno"]
+    assert actual == expected
+
+
+def test_auto_classify_should_classify_candidates_by_level():
+    # Arrange
+    schema = Schema(name="users").string("Password").string("cpf")
+
+    # Act
+    schema.auto_classify()
+
+    # Assert
+    actual = {path: field.classification for path, field in schema.find_all_fields().items()}
+    expected = {
+        "Password": "sensitive",
+        "cpf": "pii",
+    }
+    assert actual == expected
+
+
+def test_auto_classify_should_leave_unmatched_fields_unclassified():
+    # Arrange
+    schema = Schema(name="users").string("bio").string("description")
+
+    # Act
+    schema.auto_classify()
+
+    # Assert
+    actual = {path: field.classification for path, field in schema.find_all_fields().items()}
+    expected = {
+        "bio": None,
+        "description": None,
+    }
+    assert actual == expected
+
+
+def test_auto_classify_should_return_same_schema():
+    # Arrange
+    schema = Schema(name="users").string("cpf")
+
+    # Act
+    result = schema.auto_classify()
+
+    # Assert
+    assert result is schema
+
+
+def test_auto_classify_should_keep_existing_classification():
+    # Arrange
+    schema = Schema(name="users").string("email", classification="public").string("cpf")
+
+    # Act
+    schema.auto_classify()
+
+    # Assert
+    actual = {path: field.classification for path, field in schema.find_all_fields().items()}
+    expected = {
+        "email": "public",
+        "cpf": "pii",
+    }
+    assert actual == expected
+
+
+def test_auto_classify_should_classify_nested_fields():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .object("address")
+        .string("address.street")
+        .object("account")
+        .string("account.Password")
+    )
+
+    # Act
+    schema.auto_classify()
+
+    # Assert
+    actual = {path: field.classification for path, field in schema.find_all_fields().items()}
+    expected = {
+        "address": None,
+        "address.street": "pii",
+        "account": None,
+        "account.Password": "sensitive",
+    }
+    assert actual == expected
+
+
 def test_find_primary_keys_should_return_empty_when_schema_has_no_properties():
     # Arrange
     schema = Schema(name="orders")
