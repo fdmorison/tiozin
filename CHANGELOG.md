@@ -1,5 +1,47 @@
 # Changelog
 
+## [6.1.0](https://github.com/fdmorison/tiozin/compare/tiozin-v6.0.2...tiozin-v6.1.0) (2026-12-06)
+
+
+### Features
+
+* **core-api:** Add element type and dimensions to schema vectors ([#420](https://github.com/fdmorison/tiozin/issues/420)) ([8edda87](https://github.com/fdmorison/tiozin/commit/8edda8750e72a7e6f6ab541ea596be28cfbca668))
+* **core-api:** Add rename_property to rename schema properties safely ([#425](https://github.com/fdmorison/tiozin/issues/425)) ([acf8a8d](https://github.com/fdmorison/tiozin/commit/acf8a8defd66e5f3cd970a9622cecbdc6a15a10d))
+* **core-api:** Add Schema builders for 128-bit, unsigned integer and vector types ([#419](https://github.com/fdmorison/tiozin/issues/419)) ([348cbe0](https://github.com/fdmorison/tiozin/commit/348cbe01967516fd1552db089c6d663b33e310ab))
+* **core-api:** Add schema summary ([#429](https://github.com/fdmorison/tiozin/issues/429)) ([4d1194d](https://github.com/fdmorison/tiozin/commit/4d1194d865bd9b2458c6a4cfe162c615c9f56e63))
+* **core-api:** Add type option parameters to Schema builders ([#421](https://github.com/fdmorison/tiozin/issues/421)) ([d709c95](https://github.com/fdmorison/tiozin/commit/d709c9557d181bcb8003af9a77a28dc556bcb506))
+* **core-api:** Composite pattern to search and handle properties ([#433](https://github.com/fdmorison/tiozin/issues/433)) ([3552c09](https://github.com/fdmorison/tiozin/commit/3552c098874f5d02ec25fb34c16d853ce5496c5c))
+* **core-api:** Create arrays from [] and [N] in property paths ([#431](https://github.com/fdmorison/tiozin/issues/431)) ([fc294ae](https://github.com/fdmorison/tiozin/commit/fc294ae9a8f5fed2b3b35aee77626c8b73cdbeb3))
+* **core-api:** Create missing parents of nested schema properties ([#430](https://github.com/fdmorison/tiozin/issues/430)) ([ffa3412](https://github.com/fdmorison/tiozin/commit/ffa3412125ec15ae61611a475bb0b5c81a73bd89))
+* **core-api:** Export the schema property model as SchemaProperty ([#424](https://github.com/fdmorison/tiozin/issues/424)) ([bd90f61](https://github.com/fdmorison/tiozin/commit/bd90f61a08c3eacfcb2f5ad160c07458aa097c91))
+* **core-api:** Find and classify schema fields that hold personal data ([#446](https://github.com/fdmorison/tiozin/issues/446)) ([1ffc4d5](https://github.com/fdmorison/tiozin/commit/1ffc4d566f34b49ebcf3b0fb11b3076fe8de0fe8))
+* **core-api:** Find schema fields by glob pattern ([#435](https://github.com/fdmorison/tiozin/issues/435)) ([68de55b](https://github.com/fdmorison/tiozin/commit/68de55b4f2002d1d72d634c1503087cb640e6fe9))
+* **core-api:** Find schema properties by their ODCS role ([#427](https://github.com/fdmorison/tiozin/issues/427)) ([de86d13](https://github.com/fdmorison/tiozin/commit/de86d136f2ebf8f3d04a39bf3ec4fff8db16d98e))
+* **core-api:** Find undocumented schema fields ([#432](https://github.com/fdmorison/tiozin/issues/432)) ([4a543ad](https://github.com/fdmorison/tiozin/commit/4a543ad5bbd99db39305adc107593a66c5f76cfc))
+* **core-api:** Make numeric promotion opt-in in schema evolution ([#444](https://github.com/fdmorison/tiozin/issues/444)) ([f371f11](https://github.com/fdmorison/tiozin/commit/f371f11c416fd8e0d241b632a48d75b67dd1439b))
+* **core-api:** Print a single schema property as colored YAML ([#428](https://github.com/fdmorison/tiozin/issues/428)) ([9b05413](https://github.com/fdmorison/tiozin/commit/9b05413a8eba82cc3b27376be071f9755fcce4f4))
+* **core-api:** Promote integer formats in schema evolution ([#442](https://github.com/fdmorison/tiozin/issues/442)) ([227aacb](https://github.com/fdmorison/tiozin/commit/227aacb5413964fba586cf6909c6a0812efc6c1c))
+* **core-api:** Promote numbers and decimals in schema evolution ([#443](https://github.com/fdmorison/tiozin/issues/443)) ([0d440d4](https://github.com/fdmorison/tiozin/commit/0d440d4f3c1d181ab5727ddc0d0fc316c9a30bd4))
+* **core-api:** Recognize more personal data field names ([#447](https://github.com/fdmorison/tiozin/issues/447)) ([023c15a](https://github.com/fdmorison/tiozin/commit/023c15af650df27c89a8a4b99b33b680d23344ed))
+* **core:** Add schema enums and deprecate the schema conventions module ([#416](https://github.com/fdmorison/tiozin/issues/416)) ([b5eec2d](https://github.com/fdmorison/tiozin/commit/b5eec2d8781e06ce3c954a60cf09ce7dd10e88f0))
+* **core:** Add to_type to set the type of a schema property ([#418](https://github.com/fdmorison/tiozin/issues/418)) ([e37a4f3](https://github.com/fdmorison/tiozin/commit/e37a4f317ba284ace5f5869c6189324e7b2fcdfd))
+
+
+### Bug Fixes
+
+* **core-api:** Default a missing map key or value to string ([#437](https://github.com/fdmorison/tiozin/issues/437)) ([004238e](https://github.com/fdmorison/tiozin/commit/004238e283f8acec670a54082469427ccf27c23a))
+* **core-api:** Default missing array items to string ([#438](https://github.com/fdmorison/tiozin/issues/438)) ([12063e3](https://github.com/fdmorison/tiozin/commit/12063e394be28df6876c98f9d7b12848e7d63f43))
+* **core-api:** Default schema integers to i32 and numbers to f32 ([#423](https://github.com/fdmorison/tiozin/issues/423)) ([9b22006](https://github.com/fdmorison/tiozin/commit/9b22006eca2b7b9268101bd9d833b00c69605423))
+* **core-api:** Keep primary keys required when marking fields optional ([#436](https://github.com/fdmorison/tiozin/issues/436)) ([a3105a7](https://github.com/fdmorison/tiozin/commit/a3105a7946a6199d07aeb7eb1c0856d0015e8173))
+* **core-api:** Make schema property names case-sensitive ([#426](https://github.com/fdmorison/tiozin/issues/426)) ([07e62cf](https://github.com/fdmorison/tiozin/commit/07e62cf153f527464664d5fde89a96e8266c4e08))
+* **core-api:** Render enums as quoted values ([#439](https://github.com/fdmorison/tiozin/issues/439)) ([b0290c8](https://github.com/fdmorison/tiozin/commit/b0290c877cdb1bcb6912a258616ccd9b5b122711))
+* **core-api:** Return a LogicalType from a property's effective type ([#440](https://github.com/fdmorison/tiozin/issues/440)) ([3a944b3](https://github.com/fdmorison/tiozin/commit/3a944b3c12e3ee083f1258a6484e807a4bd6fd60))
+
+
+### Documentation
+
+* **core:** Split the schema guide into focused pages ([#434](https://github.com/fdmorison/tiozin/issues/434)) ([c2f0e37](https://github.com/fdmorison/tiozin/commit/c2f0e375686d1ea393d13f902427d84b77d1196c))
+
 ## [6.0.2](https://github.com/fdmorison/tiozin/compare/tiozin-v6.0.1...tiozin-v6.0.2) (2026-11-22)
 
 
