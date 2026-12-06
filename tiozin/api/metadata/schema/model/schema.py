@@ -407,10 +407,12 @@ class Schema(Element):
         self.root.sort()
         return self
 
-    def evolve(self, observed: Schema) -> Schema:
+    def evolve(self, observed: Schema, allow_numeric_promotion: bool = None) -> Schema:
         """
         Evolves this contract schema with an observed schema, keeping
-        backward compatibility. See `BackwardCompatibleEvolution`.
+        backward compatibility. With `allow_numeric_promotion`, integers,
+        floating point numbers and decimals also take a larger observed type.
+        See `BackwardCompatibleEvolution`.
 
         Examples:
 
@@ -426,7 +428,9 @@ class Schema(Element):
             # False
             ```
         """
-        return BackwardCompatibleEvolution().merge(self, observed)
+        return BackwardCompatibleEvolution(
+            allow_numeric_promotion=allow_numeric_promotion,
+        ).merge(self, observed)
 
     def document_from(self, contract: Schema) -> Schema:
         """
