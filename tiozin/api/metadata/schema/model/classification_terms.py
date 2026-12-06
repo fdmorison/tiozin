@@ -62,6 +62,7 @@ SENSITIVE_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "financial_account": {
         "en": (
+            "financialaccount",
             "creditcard",
             "debitcard",
             "cardnumber",
@@ -259,6 +260,13 @@ PII_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
         "en": (
             "passport",
             "nationalid",
+            "nationalidentifier",
+            "nationalidentity",
+            "taxidentifier",
+            "socialnumber",
+            "socialsec",
+            "socsec",
+            "socialinsurance",
             "taxid",
             "driverlicense",
             "driverslicense",
@@ -343,6 +351,7 @@ PII_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
     },
     "person_name": {
         "en": (
+            "personname",
             "firstname",
             "lastname",
             "fullname",
@@ -471,7 +480,7 @@ PII_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     "demographic": {
-        "en": ("gender", "sex", "nationality", "citizenship", "maritalstatus"),
+        "en": ("demographic", "gender", "sex", "nationality", "citizenship", "maritalstatus"),
         "pt": ("genero", "sexo", "nacionalidade", "estadocivil"),
         "es": ("nacionalidad",),
         "fr": (
@@ -487,7 +496,7 @@ PII_CATALOG: dict[str, dict[str, tuple[str, ...]]] = {
         ),
     },
     "compensation": {
-        "en": ("salary", "wage", "income", "payroll", "networth", "creditscore"),
+        "en": ("compensation", "salary", "wage", "income", "payroll", "networth", "creditscore"),
         "pt": (
             "salario",
             "renda",
@@ -543,7 +552,7 @@ PII_TERMS = frozenset(
     for term in terms
 )
 
-SENSITIVE_WHOLE_NAMES = frozenset({"token", "pin", "pan"})
+SENSITIVE_WHOLE_NAMES = frozenset({"token", "pin", "pan", "health"})
 
 PII_WHOLE_NAMES = frozenset(
     {
@@ -561,6 +570,9 @@ PII_WHOLE_NAMES = frozenset(
         "dl",
         "tin",
         "login",
+        "location",
+        "account",
+        "image",
     }
 )
 

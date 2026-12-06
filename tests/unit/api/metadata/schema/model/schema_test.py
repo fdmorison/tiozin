@@ -1546,6 +1546,7 @@ def test_find_sensitive_candidates_should_return_sensitive_fields():
         .string("Password")
         .string("card_number")
         .string("bank_account")
+        .string("financial_account")
         .string("bio")
     )
 
@@ -1554,7 +1555,7 @@ def test_find_sensitive_candidates_should_return_sensitive_fields():
 
     # Assert
     actual = list(result)
-    expected = ["Password", "card_number", "bank_account"]
+    expected = ["Password", "card_number", "bank_account", "financial_account"]
     assert actual == expected
 
 
@@ -1571,6 +1572,80 @@ def test_find_pii_candidates_should_return_pii_fields():
     assert actual == expected
 
 
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "national_identifier",
+        "national_identity",
+        "tax_identifier",
+        "person_name",
+        "demographic",
+        "compensation",
+    ],
+)
+def test_find_pii_candidates_should_return_fields_named_after_kind_of_personal_data(field_name):
+    # Arrange
+    schema = Schema(name="users").string(field_name)
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = [field_name]
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "field_name",
+    [
+        "social_number",
+        "social_sec_num",
+        "soc_sec_no",
+        "social_insurance_number",
+    ],
+)
+def test_find_pii_candidates_should_return_social_number_spellings(field_name):
+    # Arrange
+    schema = Schema(name="users").string(field_name)
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = [field_name]
+    assert actual == expected
+
+
+@pytest.mark.parametrize("field_name", ["location", "account", "image"])
+def test_find_pii_candidates_should_return_field_named_exactly_after_whole_name_word(field_name):
+    # Arrange
+    schema = Schema(name="users").string(field_name)
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = [field_name]
+    assert actual == expected
+
+
+@pytest.mark.parametrize("field_name", ["file_location", "account_id", "image_url"])
+def test_find_pii_candidates_should_skip_whole_name_word_inside_longer_name(field_name):
+    # Arrange
+    schema = Schema(name="users").string(field_name)
+
+    # Act
+    result = schema.find_pii_candidates()
+
+    # Assert
+    actual = result
+    expected = {}
+    assert actual == expected
+
+
 def test_find_sensitive_candidates_should_skip_identity_documents():
     # Arrange
     schema = Schema(name="users").string("cpf").string("passport").string("Password")
@@ -1581,6 +1656,32 @@ def test_find_sensitive_candidates_should_skip_identity_documents():
     # Assert
     actual = list(result)
     expected = ["Password"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_return_field_named_exactly_health():
+    # Arrange
+    schema = Schema(name="users").string("health")
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["health"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_skip_health_inside_longer_name():
+    # Arrange
+    schema = Schema(name="users").string("health_check")
+
+    # Act
+    result = schema.find_sensitive_candidates()
+
+    # Assert
+    actual = result
+    expected = {}
     assert actual == expected
 
 
@@ -1717,7 +1818,12 @@ def test_find_sensitive_candidates_should_return_fields_also_matching_pii_terms(
 
 def test_find_pii_candidates_should_skip_fields_matching_sensitive_terms():
     # Arrange
-    schema = Schema(name="users").string("email_password").string("customerEmail")
+    schema = (
+        Schema(name="users")
+        .string("email_password")
+        .string("financial_account")
+        .string("customerEmail")
+    )
 
     # Act
     result = schema.find_pii_candidates()
