@@ -235,7 +235,7 @@ class SchemaProperty(Element):
         ),
     )
 
-    def effective_type(self) -> str | None:
+    def effective_type(self) -> LogicalType | None:
         """
         The logical type, taken from the structure when it is not set.
 
@@ -257,7 +257,7 @@ class SchemaProperty(Element):
         """
         match self:
             case SchemaProperty(logicalType=str() as logical_type):
-                return logical_type
+                return LogicalType(logical_type)
             case SchemaProperty(items=SchemaProperty()):
                 return LogicalType.ARRAY
             case SchemaProperty(map=Map()):

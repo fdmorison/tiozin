@@ -31,6 +31,17 @@ def test_effective_type_should_return_logical_type():
     assert actual == expected
 
 
+def test_effective_type_should_return_enum_when_logical_type_is_plain_string():
+    # Arrange
+    prop = SchemaProperty.model_construct(name="attributes", logicalType="map")
+
+    # Act
+    result = prop.effective_type()
+
+    # Assert
+    assert result is LogicalType.MAP
+
+
 @pytest.mark.parametrize(
     "prop, expected",
     [
