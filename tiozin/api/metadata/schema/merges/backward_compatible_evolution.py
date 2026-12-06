@@ -18,23 +18,33 @@ CONSTRAINT_ATTRIBUTES = {
 
 class BackwardCompatibleEvolution(SchemaMergeStrategy):
     """
-    Evolves a contract schema, the target, with an observed schema, the
-    source, keeping backward compatibility.
+    Evolves a contract schema with an observed schema, such as one inferred
+    from the data, keeping backward compatibility: consumers of the contract
+    still find every property they knew, and data without the new properties
+    stays valid.
 
-    - Properties in both schemas keep the target definition.
-    - Properties only in the source schema are added as optional, without key,
-      uniqueness or partitioning constraints.
-    - Properties only in the target schema are kept.
+    The contract is the target and the observed schema is the source.
+    Properties are matched by name, and names are compared case-sensitively.
 
-    The same rules apply to nested properties. Names are case sensitive.
-
-    Schema.evolve applies this strategy.
+    - A property in both schemas keeps its contract definition. If both have
+      the same type, their nested properties evolve by these same rules.
+    - A property only in the observed schema is added to the contract as
+      optional, without key, uniqueness or partitioning constraints.
+    - A property only in the contract is kept. Data that no longer carries
+      it has null values in it.
 
     Examples:
 
         ```python
-        contract = Schema(name="users").integer("id", required=True, primaryKey=True)
-        observed = Schema(name="users").integer("id").string("email", unique=True)
+        contract = (
+            Schema(name="users")
+            .integer("id", required=True, primaryKey=True)
+        )
+        observed = (
+            Schema(name="users")
+            .integer("id")
+            .string("email", unique=True)
+        )
 
         BackwardCompatibleEvolution().merge(contract, observed)
         # Same as contract.evolve(observed)
@@ -54,67 +64,57 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
         self.evolve(target.root, source.root)
         return target
 
-    def evolve(self, target: SchemaProperty, source: SchemaProperty) -> SchemaProperty:
+    def evolve(self, contract: SchemaProperty, observed: SchemaProperty) -> SchemaProperty:
         """
-        Evolves the target property with the source property, when both have
-        the same structure. Otherwise the target is returned unchanged.
+        Evolves the contract property with the observed property, when both have
+        the same structure. Otherwise the contract is returned unchanged.
 
         Examples:
 
             ```python
-            target = SchemaProperty(name="profile", logicalType="object", properties=[])
-            source = SchemaProperty(
+            contract = SchemaProperty(
+                name="profile",
+                logicalType="object",
+                properties=[]
+            )
+            observed = SchemaProperty(
                 name="profile",
                 logicalType="object",
                 properties=[{"name": "age", "logicalType": "integer"}],
             )
 
-            BackwardCompatibleEvolution().evolve(target, source)
-            # target now has an optional "age" property
+            BackwardCompatibleEvolution().evolve(contract, observed)
+            # contract now has an optional "age" property
             ```
         """
-        from ..model import Map, SchemaProperty
+        from ..model import LogicalType
 
-        match target, source:
-            case (
-                SchemaProperty(items=SchemaProperty() as target_items),
-                SchemaProperty(items=SchemaProperty() as source_items),
-            ):
-                self.evolve(target_items, source_items)
-                return target
-            case (
-                SchemaProperty(map=Map(value=SchemaProperty() as target_value)),
-                SchemaProperty(map=Map(value=SchemaProperty() as source_value)),
-            ):
-                self.evolve(target_value, source_value)
-                return target
+        contract_type = contract.effective_type()
+        observed_type = observed.effective_type()
 
-        same_structure = (
-            target.is_composite()
-            and source.is_composite()
-            and target.effective_type() == source.effective_type()
-        )
+        if contract_type != observed_type:
+            return contract
 
-        if not same_structure:
-            return target
+        match contract_type:
+            case LogicalType.ARRAY:
+                self.evolve(contract.items, observed.items)
+            case LogicalType.MAP:
+                self.evolve(contract.map.value, observed.map.value)
+            case LogicalType.OBJECT:
+                for observed_child in observed.children():
+                    contract_child = contract.child(observed_child.name)
 
-        for source_child in source.children():
-            target_child = next(
-                (child for child in target.children() if child.name == source_child.name),
-                None,
-            )
+                    if contract_child is None:
+                        contract.add(self.as_optional_property(observed_child))
+                        continue
 
-            if target_child is None:
-                target.add(self.as_added(source_child))
-                continue
+                    self.evolve(contract_child, observed_child)
 
-            self.evolve(target_child, source_child)
+        return contract
 
-        return target
-
-    def as_added(self, property: SchemaProperty) -> SchemaProperty:
+    def as_optional_property(self, property: SchemaProperty) -> SchemaProperty:
         """
-        A copy of the property as it enters the target schema: optional and
+        A copy of the property as it enters the contract schema: optional and
         without constraints, at every level.
 
         Examples:
@@ -124,17 +124,15 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                 name="id", logicalType="integer", required=True, primaryKey=True
             )
 
-            BackwardCompatibleEvolution().as_added(property)
+            BackwardCompatibleEvolution().as_optional_property(property)
             # SchemaProperty(name="id", logicalType="integer", required=False)
             ```
         """
-        attributes = property.model_dump(
-            exclude_unset=True,
-            exclude=CONSTRAINT_ATTRIBUTES,
-        )
-        added = type(property).model_validate({**attributes, "required": False})
+        attributes = property.model_dump(exclude_unset=True, exclude=CONSTRAINT_ATTRIBUTES)
+        optional_property = type(property).model_validate(attributes).optional()
 
-        children = added.children()
-        children[:] = [self.as_added(child) for child in children]
+        # children() returns the live list, through arrays and maps
+        children = optional_property.children()
+        children[:] = [self.as_optional_property(child) for child in children]
 
-        return added
+        return optional_property
