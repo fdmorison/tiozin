@@ -52,7 +52,7 @@ class SchemaRegistryProxy(wrapt.ObjectProxy):
             schema_name = default(schema.name, subject)
             registry.info(
                 f"📄 `{registry.context.name}` received schema `{schema_name}` "
-                f"with {len(schema.flatten())} properties"
+                f"with {len(schema.find_all_fields())} properties"
             )
             schema.show()
 

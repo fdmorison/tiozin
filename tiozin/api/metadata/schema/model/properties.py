@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 class SchemaProperties(dict[str, "SchemaProperty"]):
     """
     Properties by their full path, such as "friends.name", as returned by
-    `flatten` and the `find_*` methods.
+    `find` and the `find_*` methods.
 
     It is a dict, so it works anywhere a dict does. Its methods act on every
     property at once, and the ones that change them return the collection, so

@@ -47,7 +47,7 @@ def test_register_should_make_converter_available_to_schemas():
         format = "test-names"
 
         def dump(self, schema: Schema, **options) -> list[str]:
-            return list(schema.flatten())
+            return list(schema.find_all_fields())
 
         def load(self, schema: list[str] | str, **options) -> Schema:
             return Schema(properties=[{"name": name, "logicalType": "string"} for name in schema])

@@ -13,7 +13,7 @@ def test_merge_should_add_new_property():
     result = BackwardCompatibleEvolution().merge(contract, observed)
 
     # Assert
-    actual = list(result.flatten())
+    actual = list(result.find_all_fields())
     expected = ["id", "email"]
     assert actual == expected
 
@@ -141,7 +141,7 @@ def test_merge_should_add_everything_when_target_is_empty():
     result = BackwardCompatibleEvolution().merge(contract, observed)
 
     # Assert
-    actual = list(result.flatten())
+    actual = list(result.find_all_fields())
     expected = ["id", "address", "address.city"]
     assert actual == expected
 
@@ -223,7 +223,7 @@ def test_merge_should_add_new_property_inside_object():
     result = BackwardCompatibleEvolution().merge(contract, observed)
 
     # Assert
-    actual = list(result.flatten())
+    actual = list(result.find_all_fields())
     expected = ["address", "address.city", "address.zip"]
     assert actual == expected
 
@@ -237,7 +237,7 @@ def test_merge_should_add_new_property_inside_array_of_objects():
     result = BackwardCompatibleEvolution().merge(contract, observed)
 
     # Assert
-    actual = list(result.flatten())
+    actual = list(result.find_all_fields())
     expected = ["friends", "friends.name", "friends.age"]
     assert actual == expected
 
@@ -251,7 +251,7 @@ def test_merge_should_add_new_property_inside_map_of_objects():
     result = BackwardCompatibleEvolution().merge(contract, observed)
 
     # Assert
-    actual = list(result.flatten())
+    actual = list(result.find_all_fields())
     expected = ["scores", "scores.points", "scores.label"]
     assert actual == expected
 
