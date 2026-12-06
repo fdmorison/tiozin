@@ -30,16 +30,24 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
 
     - A property in both schemas keeps its contract definition. If both have
       the same type, their nested properties evolve by these same rules.
-    - An integer in both schemas takes the observed format when it is larger
-      and has the same sign, such as i32 to i64.
-    - A floating point number in both schemas takes the observed format when
-      it is larger, such as f32 to f64.
-    - A decimal in both schemas takes the observed precision when it is larger
-      and the scale is the same, such as decimal(10,2) to decimal(12,2).
     - A property only in the observed schema is added to the contract as
       optional, without key, uniqueness or partitioning constraints.
     - A property only in the contract is kept. Data that no longer carries
       it has null values in it.
+
+    With numeric promotion on, a number in both schemas also takes a larger
+    observed type:
+
+    - An integer takes the observed format when it is larger and has the same
+      sign, such as i32 to i64.
+    - A floating point number takes the observed format when it is larger,
+      such as f32 to f64.
+    - A decimal takes the observed precision when it is larger and the scale
+      is the same, such as decimal(10,2) to decimal(12,2).
+
+    Attributes:
+        allow_numeric_promotion: Whether an integer, floating point number or decimal
+            in both schemas takes a larger observed type. Defaults to False.
 
     Examples:
 
@@ -67,6 +75,9 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
         # }
         ```
     """
+
+    def __init__(self, allow_numeric_promotion: bool = None) -> None:
+        self.allow_numeric_promotion = default(allow_numeric_promotion, False)
 
     def merge(self, target: Schema, source: Schema) -> Schema:
         self.evolve(target.root, source.root)
@@ -117,12 +128,12 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                         continue
 
                     self.evolve(contract_child, observed_child)
-            case LogicalType.INTEGER:
+            case LogicalType.INTEGER if self.allow_numeric_promotion:
                 contract_options = default(contract.logicalTypeOptions, IntegerOptions())
                 observed_options = default(observed.logicalTypeOptions, IntegerOptions())
                 if contract_options.format < observed_options.format:
                     contract.with_options(format=observed_options.format)
-            case LogicalType.NUMBER:
+            case LogicalType.NUMBER if self.allow_numeric_promotion:
                 contract_options = default(contract.logicalTypeOptions, NumberOptions())
                 observed_options = default(observed.logicalTypeOptions, NumberOptions())
                 if contract_options.format < observed_options.format:

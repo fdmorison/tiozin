@@ -365,13 +365,96 @@ def test_merge_should_preserve_target_type(contract: Schema, observed: Schema, e
     assert actual == expected
 
 
-def test_merge_should_promote_integer_to_larger_format():
+def test_merge_should_not_promote_integer_by_default():
     # Arrange
     contract = Schema(name="contract").int32("id")
     observed = Schema(name="observed").int64("id")
 
     # Act
     result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_promote_number_by_default():
+    # Arrange
+    contract = Schema(name="contract").float32("price")
+    observed = Schema(name="observed").float64("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number", "logicalTypeOptions": {"format": "f32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_promote_decimal_by_default():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 10, 2)
+    observed = Schema(name="observed").decimal("price", 12, 2)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "customProperties": [
+                    {"property": "precision", "value": 10},
+                    {"property": "scale", "value": 2},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_promote_integer_when_numeric_promotion_is_off():
+    # Arrange
+    contract = Schema(name="contract").int32("id")
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=False).merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "logicalTypeOptions": {"format": "i32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_integer_to_larger_format():
+    # Arrange
+    contract = Schema(name="contract").int32("id")
+    observed = Schema(name="observed").int64("id")
+
+    # Act
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -390,7 +473,7 @@ def test_merge_should_promote_integer_with_default_format_to_larger_format():
     observed = Schema(name="observed").int64("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -409,7 +492,7 @@ def test_merge_should_promote_integer_to_default_format():
     observed = Schema(name="observed").integer("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -428,7 +511,7 @@ def test_merge_should_promote_unsigned_integer_to_larger_format():
     observed = Schema(name="observed").uint32("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -447,7 +530,7 @@ def test_merge_should_not_narrow_integer_format():
     observed = Schema(name="observed").int32("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -466,7 +549,7 @@ def test_merge_should_not_narrow_integer_with_default_format():
     observed = Schema(name="observed").int8("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -485,7 +568,7 @@ def test_merge_should_keep_integer_with_same_format():
     observed = Schema(name="observed").integer("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -504,7 +587,7 @@ def test_merge_should_not_promote_integer_with_different_sign():
     observed = Schema(name="observed").uint64("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -523,7 +606,7 @@ def test_merge_should_keep_contract_options_when_promoting_integer():
     observed = Schema(name="observed").int64("id")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -570,7 +653,7 @@ def test_merge_should_promote_integer_array_items():
     )
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -623,7 +706,7 @@ def test_merge_should_promote_integer_map_values():
     )
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -649,7 +732,7 @@ def test_merge_should_promote_number_to_larger_format():
     observed = Schema(name="observed").float64("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -668,7 +751,7 @@ def test_merge_should_promote_number_with_default_format_to_larger_format():
     observed = Schema(name="observed").float64("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -687,7 +770,7 @@ def test_merge_should_not_narrow_number_format():
     observed = Schema(name="observed").float32("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -706,7 +789,7 @@ def test_merge_should_not_narrow_number_to_default_format():
     observed = Schema(name="observed").number("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -725,7 +808,7 @@ def test_merge_should_keep_number_with_default_format_equal_to_observed():
     observed = Schema(name="observed").float32("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -744,7 +827,7 @@ def test_merge_should_keep_number_with_same_format():
     observed = Schema(name="observed").number("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -763,7 +846,7 @@ def test_merge_should_keep_contract_options_when_promoting_number():
     observed = Schema(name="observed").float64("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -810,7 +893,7 @@ def test_merge_should_promote_number_array_items():
     )
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -863,7 +946,7 @@ def test_merge_should_promote_number_map_values():
     )
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -889,7 +972,7 @@ def test_merge_should_promote_decimal_to_larger_precision():
     observed = Schema(name="observed").decimal("price", 12, 2)
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -915,7 +998,7 @@ def test_merge_should_not_narrow_decimal_precision():
     observed = Schema(name="observed").decimal("price", 10, 2)
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -941,7 +1024,7 @@ def test_merge_should_keep_decimal_with_same_precision():
     observed = Schema(name="observed").decimal("price", 10, 2)
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -967,7 +1050,7 @@ def test_merge_should_not_promote_decimal_with_different_scale():
     observed = Schema(name="observed").decimal("price", 12, 4)
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -993,7 +1076,7 @@ def test_merge_should_promote_decimal_without_scale_to_larger_precision():
     observed = Schema(name="observed").decimal("price", 12)
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -1018,7 +1101,7 @@ def test_merge_should_not_turn_float_into_decimal():
     observed = Schema(name="observed").decimal("price", 12, 2)
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -1037,7 +1120,7 @@ def test_merge_should_keep_decimal_precision_when_observed_is_float():
     observed = Schema(name="observed").float64("price")
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -1090,7 +1173,7 @@ def test_merge_should_promote_decimal_array_items():
     )
 
     # Act
-    result = BackwardCompatibleEvolution().merge(contract, observed)
+    result = BackwardCompatibleEvolution(allow_numeric_promotion=True).merge(contract, observed)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
