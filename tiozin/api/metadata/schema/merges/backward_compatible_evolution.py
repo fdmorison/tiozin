@@ -18,23 +18,33 @@ CONSTRAINT_ATTRIBUTES = {
 
 class BackwardCompatibleEvolution(SchemaMergeStrategy):
     """
-    Evolves a contract schema, the target, with an observed schema, the
-    source, keeping backward compatibility.
+    Evolves a contract schema with an observed schema, such as one inferred
+    from the data, keeping backward compatibility: consumers of the contract
+    still find every property they knew, and data without the new properties
+    stays valid.
 
-    - Properties in both schemas keep the target definition.
-    - Properties only in the source schema are added as optional, without key,
-      uniqueness or partitioning constraints.
-    - Properties only in the target schema are kept.
+    The contract is the target and the observed schema is the source.
+    Properties are matched by name, and names are compared case-sensitively.
 
-    The same rules apply to nested properties. Names are case sensitive.
-
-    Schema.evolve applies this strategy.
+    - A property in both schemas keeps its contract definition. If both have
+      the same type, their nested properties evolve by these same rules.
+    - A property only in the observed schema is added to the contract as
+      optional, without key, uniqueness or partitioning constraints.
+    - A property only in the contract is kept. Data that no longer carries
+      it has null values in it.
 
     Examples:
 
         ```python
-        contract = Schema(name="users").integer("id", required=True, primaryKey=True)
-        observed = Schema(name="users").integer("id").string("email", unique=True)
+        contract = (
+            Schema(name="users")
+            .integer("id", required=True, primaryKey=True)
+        )
+        observed = (
+            Schema(name="users")
+            .integer("id")
+            .string("email", unique=True)
+        )
 
         BackwardCompatibleEvolution().merge(contract, observed)
         # Same as contract.evolve(observed)
