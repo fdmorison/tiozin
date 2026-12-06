@@ -7,11 +7,18 @@ from typing import Any, ClassVar, Self, TypeAlias, Unpack
 import pydantic as pyd
 
 from tiozin import config
-from tiozin.utils import default
+from tiozin.utils import as_list, default
 
 from ..exceptions import PropertyNotFoundError, SchemaError
 from ..typehint import BasePropertyKwargs
 from ..utils import GLOBSTAR, glob_match
+from .classification_terms import (
+    PII_TERMS,
+    PII_WHOLE_NAMES,
+    SENSITIVE_TERMS,
+    SENSITIVE_WHOLE_NAMES,
+    has_term,
+)
 from .element import Element
 from .enum_value import EnumValue
 from .enums import (
@@ -21,6 +28,7 @@ from .enums import (
     LogicalType,
     NumberFormat,
     SemanticType,
+    TiozinClassification,
     TiozinCustomProperty,
     TiozinLogicalType,
     TiozinTimeUnit,
@@ -2086,6 +2094,93 @@ class SchemaProperty(Element):
             for path, property in self.find_all_fields().items()
             if not (property.description or "").strip()
         )
+
+    def find_sensitive_candidates(self, terms: str | list[str] = None) -> SchemaProperties:
+        """
+        The nested properties whose name suggests sensitive data, such as a
+        password, a card number, a bank account or a health condition,
+        by their full path, in schema order.
+
+        Only properties that hold a value and have no classification yet are
+        candidates. Names are compared by whole words, in any case and with
+        any separator. Extra `terms` are searched along with the built-in
+        ones.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_sensitive_candidates())
+            # ['card_number', 'account.Password']
+
+            list(schema.root.find_sensitive_candidates(terms="matricula"))
+            # ['card_number', 'account.Password', 'nr_matricula']
+            ```
+        """
+        terms = SENSITIVE_TERMS | {Case.FLAT.convert(term) for term in as_list(terms, [])}
+
+        return SchemaProperties(
+            (path, property)
+            for path, property in self.find_all_fields().items()
+            if not property.is_composite()
+            and property.classification is None
+            and has_term(property.name, terms, SENSITIVE_WHOLE_NAMES)
+        )
+
+    def find_pii_candidates(self, terms: str | list[str] = None) -> SchemaProperties:
+        """
+        The nested properties whose name suggests personal data, such as a
+        name, an email, an address or an identity document, by their full path,
+        in schema order. The ones `find_sensitive_candidates` returns are left
+        out.
+
+        Only properties that hold a value and have no classification yet are
+        candidates. Names are compared by whole words, in any case and with
+        any separator. Extra `terms` are searched along with the built-in
+        ones.
+
+        Examples:
+
+            ```python
+            list(schema.root.find_pii_candidates())
+            # ['customerEmail', 'address.zip_code']
+
+            list(schema.root.find_pii_candidates(terms="apelido_interno"))
+            # ['customerEmail', 'address.zip_code', 'apelido_interno']
+            ```
+        """
+        terms = PII_TERMS | {Case.FLAT.convert(term) for term in as_list(terms, [])}
+
+        return SchemaProperties(
+            (path, property)
+            for path, property in self.find_all_fields().items()
+            if not property.is_composite()
+            and property.classification is None
+            and has_term(property.name, terms, PII_WHOLE_NAMES)
+            and not has_term(property.name, SENSITIVE_TERMS, SENSITIVE_WHOLE_NAMES)
+        )
+
+    def auto_classify(self) -> Self:
+        """
+        Classifies the nested properties by their names: "sensitive" for the
+        ones `find_sensitive_candidates` returns and "pii" for the ones
+        `find_pii_candidates` returns. A property that already has a
+        classification keeps it.
+
+        Examples:
+
+            ```python
+            schema.root.auto_classify()
+
+            list(schema.root.find_fields_classified_as("sensitive"))
+            # ['card_number']
+
+            list(schema.root.find_fields_classified_as("pii"))
+            # ['customerEmail']
+            ```
+        """
+        self.find_sensitive_candidates().classify(TiozinClassification.SENSITIVE)
+        self.find_pii_candidates().classify(TiozinClassification.PII)
+        return self
 
     @pyd.field_validator("properties")
     @classmethod

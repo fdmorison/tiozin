@@ -2335,6 +2335,151 @@ def test_find_should_return_the_schema_properties_instead_of_copies():
     assert actual == expected
 
 
+def test_find_sensitive_candidates_should_return_sensitive_descendants():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="Password", logicalType="string"),
+            SchemaProperty(name="card_number", logicalType="string"),
+            SchemaProperty(name="bio", logicalType="string"),
+        ],
+    )
+
+    # Act
+    result = prop.find_sensitive_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["Password", "card_number"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_return_pii_descendants():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="customerEmail", logicalType="string"),
+            SchemaProperty(name="cpf", logicalType="string"),
+            SchemaProperty(name="bio", logicalType="string"),
+        ],
+    )
+
+    # Act
+    result = prop.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["customerEmail", "cpf"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_find_nested_descendants_by_full_path():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[
+            SchemaProperty(
+                name="address",
+                logicalType="object",
+                properties=[SchemaProperty(name="zip_code", logicalType="string")],
+            ),
+        ],
+    )
+
+    # Act
+    result = prop.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["address.zip_code"]
+    assert actual == expected
+
+
+def test_find_pii_candidates_should_skip_descendants_matching_sensitive_terms():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="email_password", logicalType="string"),
+            SchemaProperty(name="customerEmail", logicalType="string"),
+        ],
+    )
+
+    # Act
+    result = prop.find_pii_candidates()
+
+    # Assert
+    actual = list(result)
+    expected = ["customerEmail"]
+    assert actual == expected
+
+
+def test_find_sensitive_candidates_should_add_given_terms():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="nr_matricula", logicalType="string"),
+            SchemaProperty(name="bio", logicalType="string"),
+        ],
+    )
+
+    # Act
+    result = prop.find_sensitive_candidates(terms="matricula")
+
+    # Assert
+    actual = list(result)
+    expected = ["nr_matricula"]
+    assert actual == expected
+
+
+def test_auto_classify_should_classify_descendants_by_level():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="Password", logicalType="string"),
+            SchemaProperty(name="cpf", logicalType="string"),
+            SchemaProperty(name="bio", logicalType="string"),
+        ],
+    )
+
+    # Act
+    prop.auto_classify()
+
+    # Assert
+    actual = {path: field.classification for path, field in prop.find_all_fields().items()}
+    expected = {
+        "Password": "sensitive",
+        "cpf": "pii",
+        "bio": None,
+    }
+    assert actual == expected
+
+
+def test_auto_classify_should_return_same_property():
+    # Arrange
+    prop = SchemaProperty(
+        name="user",
+        logicalType="object",
+        properties=[SchemaProperty(name="cpf", logicalType="string")],
+    )
+
+    # Act
+    result = prop.auto_classify()
+
+    # Assert
+    assert result is prop
+
+
 def test_sort_should_sort_children_by_name_at_every_level():
     # Arrange
     prop = SchemaProperty(

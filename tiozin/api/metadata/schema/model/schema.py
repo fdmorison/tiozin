@@ -363,6 +363,80 @@ class Schema(Element):
         """
         return self.root.find_undocumented_fields()
 
+    def find_sensitive_candidates(self, terms: str | list[str] = None) -> SchemaProperties:
+        """
+        The properties whose name suggests sensitive data, such as a
+        password, a card number, a bank account or a health condition,
+        by their full path, in schema order.
+
+        Only properties that hold a value and have no classification yet are
+        candidates. Names are compared by whole words, in any case and with
+        any separator. Extra `terms` are searched along with the built-in
+        ones.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").string("card_number").string("Password").string("bio")
+
+            list(schema.find_sensitive_candidates())
+            # ['card_number', 'Password']
+
+            schema.find_sensitive_candidates().classify("sensitive")
+            ```
+        """
+        return self.root.find_sensitive_candidates(terms)
+
+    def find_pii_candidates(self, terms: str | list[str] = None) -> SchemaProperties:
+        """
+        The properties whose name suggests personal data, such as a name, an
+        email, a phone or an address, by their full path, in schema order.
+        The ones `find_sensitive_candidates` returns are left out.
+
+        Only properties that hold a value and have no classification yet are
+        candidates. Names are compared by whole words, in any case and with
+        any separator. Extra `terms` are searched along with the built-in
+        ones.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").string("customerEmail").string("cpf").string("Password")
+
+            list(schema.find_pii_candidates())
+            # ['customerEmail', 'cpf']
+
+            schema.find_pii_candidates().classify("pii")
+            ```
+        """
+        return self.root.find_pii_candidates(terms)
+
+    def auto_classify(self) -> Schema:
+        """
+        Classifies the properties by their names: "sensitive" for the ones
+        `find_sensitive_candidates` returns and "pii" for the ones
+        `find_pii_candidates` returns. A property that already has a
+        classification keeps it.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").string("Password").string("cpf").string("bio")
+            schema.auto_classify()
+
+            schema["Password"].classification
+            # 'sensitive'
+
+            schema["cpf"].classification
+            # 'pii'
+
+            schema["bio"].classification
+            # None
+            ```
+        """
+        self.root.auto_classify()
+        return self
+
     def normalize_field_names(self, case: str = None) -> Schema:
         """
         Renames every property to the given case, snake by default. See `Case`

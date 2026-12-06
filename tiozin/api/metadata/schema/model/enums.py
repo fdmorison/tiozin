@@ -218,6 +218,22 @@ class TiozinTimeUnit(LowerEnum):
     NANOS = "nanos"
 
 
+class TiozinClassification(LowerEnum):
+    """
+    Classifications that `Schema.auto_classify` gives to the properties it
+    finds by their names. Defined by Tiozin, since the Open Data Contract
+    Standard takes any text as a classification.
+
+    - sensitive: data whose exposure causes serious harm, such as a password,
+      a card number, a bank account or a health condition.
+    - pii: other personal data, such as a name, an email, an address or an
+      identity document.
+    """
+
+    SENSITIVE = "sensitive"
+    PII = "pii"
+
+
 class TiozinLogicalType(LowerEnum):
     """
     Logical types of Tiozin, named as the type shortcuts of the schema
