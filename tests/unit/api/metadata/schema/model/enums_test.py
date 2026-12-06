@@ -1,6 +1,6 @@
 import pytest
 
-from tiozin.api.metadata.schema.model import Case
+from tiozin.api.metadata.schema.model import Case, LogicalType
 
 
 @pytest.mark.parametrize(
@@ -98,4 +98,14 @@ def test_convert_should_write_underscore_when_name_has_only_special_characters(c
     # Assert
     actual = result
     expected = "_"
+    assert actual == expected
+
+
+def test_logical_type_repr_should_quote_value():
+    # Act
+    result = repr(LogicalType.MAP)
+
+    # Assert
+    actual = result
+    expected = "'map'"
     assert actual == expected

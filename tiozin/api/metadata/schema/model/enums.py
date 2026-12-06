@@ -1,8 +1,8 @@
-from enum import StrEnum
 from typing import TypeAlias
 
 import inflection
 
+from tiozin.api.enums import LowerEnum
 from tiozin.utils import slugify
 
 NAME_WITHOUT_WORDS = "_"
@@ -12,7 +12,7 @@ NAME_WITHOUT_WORDS = "_"
 # ===============================================
 
 
-class LogicalType(StrEnum):
+class LogicalType(LowerEnum):
     """
     Logical data types defined by the Open Data Contract Standard v3.2.0.
 
@@ -45,7 +45,7 @@ class LogicalType(StrEnum):
     VECTOR = "vector"
 
 
-class SemanticType(StrEnum):
+class SemanticType(LowerEnum):
     """
     Role of a property in the data model, as the Open Data Contract Standard
     v3.2.0 defines it.
@@ -60,7 +60,7 @@ class SemanticType(StrEnum):
     DIMENSION = "dimension"
 
 
-class IntegerFormat(StrEnum):
+class IntegerFormat(LowerEnum):
     """
     Size and sign of an integer, named as the Rust integer types, as the Open
     Data Contract Standard v3.2.0 defines them.
@@ -78,7 +78,7 @@ class IntegerFormat(StrEnum):
     UINT128 = "u128"
 
 
-class NumberFormat(StrEnum):
+class NumberFormat(LowerEnum):
     """
     Size of a floating point number, named as the Rust float types, as the
     Open Data Contract Standard v3.2.0 defines them.
@@ -88,7 +88,7 @@ class NumberFormat(StrEnum):
     FLOAT64 = "f64"
 
 
-class VectorElementType(StrEnum):
+class VectorElementType(LowerEnum):
     """
     Type of each element of a vector, as the Open Data Contract Standard
     v3.2.0 defines it.
@@ -103,7 +103,7 @@ class VectorElementType(StrEnum):
     UINT8 = "uint8"
 
 
-class DistanceMetric(StrEnum):
+class DistanceMetric(LowerEnum):
     """
     How the distance between two vectors is measured, as the Open Data
     Contract Standard v3.2.0 defines it.
@@ -116,7 +116,7 @@ class DistanceMetric(StrEnum):
     MANHATTAN = "manhattan"
 
 
-class RelationshipType(StrEnum):
+class RelationshipType(LowerEnum):
     """
     Kind of a relationship between properties, as the Open Data Contract
     Standard v3.2.0 defines it.
@@ -125,7 +125,7 @@ class RelationshipType(StrEnum):
     FOREIGN_KEY = "foreignKey"
 
 
-class QualityType(StrEnum):
+class QualityType(LowerEnum):
     """
     Kind of a data quality rule, as the Open Data Contract Standard v3.2.0
     defines it.
@@ -142,7 +142,7 @@ class QualityType(StrEnum):
     CUSTOM = "custom"
 
 
-class QualityDimension(StrEnum):
+class QualityDimension(LowerEnum):
     """
     Data quality dimension a rule belongs to, as the Open Data Contract
     Standard v3.2.0 defines it.
@@ -157,7 +157,7 @@ class QualityDimension(StrEnum):
     UNIQUENESS = "uniqueness"
 
 
-class QualityMetric(StrEnum):
+class QualityMetric(LowerEnum):
     """
     Metric a library rule measures, as the Open Data Contract Standard v3.2.0
     defines it.
@@ -175,7 +175,7 @@ class QualityMetric(StrEnum):
 # ===============================================
 
 
-class TiozinTimeUnit(StrEnum):
+class TiozinTimeUnit(LowerEnum):
     """
     Unit of a timestamp or a time. A Tiozin convention, since the Open Data
     Contract Standard has no place for it, written as the `timeUnit` custom
@@ -187,7 +187,7 @@ class TiozinTimeUnit(StrEnum):
     NANOS = "nanos"
 
 
-class TiozinLogicalType(StrEnum):
+class TiozinLogicalType(LowerEnum):
     """
     Logical types of Tiozin, named as the type shortcuts of the schema
     builder, such as "int32" or "decimal". Each one is a logical type of the
@@ -231,7 +231,7 @@ class TiozinLogicalType(StrEnum):
 TypeName: TypeAlias = LogicalType | TiozinLogicalType | str
 
 
-class TiozinCustomProperty(StrEnum):
+class TiozinCustomProperty(LowerEnum):
     """
     Tiozin conventions: attributes of a type that the Open Data Contract
     Standard has no place for. Tiozin writes them as custom properties of the
@@ -255,7 +255,7 @@ class TiozinCustomProperty(StrEnum):
     TIME_UNIT = "timeUnit"
 
 
-class TypeField(StrEnum):
+class TypeField(LowerEnum):
     """
     Fields of a property that belong to its type. Changing the type of a
     property drops them.
@@ -273,7 +273,7 @@ class TypeField(StrEnum):
     MAP = "map"
 
 
-class Case(StrEnum):
+class Case(LowerEnum):
     """
     Naming conventions that property names can be normalized to. Defined by
     Tiozin, not by the Open Data Contract Standard, and never written to a
