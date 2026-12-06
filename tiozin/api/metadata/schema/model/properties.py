@@ -108,7 +108,7 @@ class SchemaProperties(dict[str, "SchemaProperty"]):
 
     def optional(self) -> Self:
         """
-        Marks every property as optional.
+        Marks every property as optional, except primary keys.
 
         Examples:
 
@@ -117,7 +117,8 @@ class SchemaProperties(dict[str, "SchemaProperty"]):
             ```
         """
         for property in self.values():
-            property.optional()
+            if not property.primaryKey:
+                property.optional()
         return self
 
     def to_string(self) -> Self:
