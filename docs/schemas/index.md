@@ -232,6 +232,19 @@ email:
   classification: pii
 ```
 
+`find()` selects fields by a glob pattern over their full path. Its result accepts the same calls as the `find_*()` methods:
+
+```python
+schema.find("address.*").require().show()
+```
+
+```yaml
+address.city:
+  name: city
+  logicalType: string
+  required: true
+```
+
 See [Field Discovery](schema-api-reference.md#field-discovery) for details.
 
 ## Where to Go Next
