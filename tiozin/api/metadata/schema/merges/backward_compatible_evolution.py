@@ -9,14 +9,6 @@ from .schema_merge_strategy import SchemaMergeStrategy
 if TYPE_CHECKING:
     from ..model import Schema, SchemaProperty
 
-CONSTRAINT_ATTRIBUTES = {
-    "primaryKey",
-    "primaryKeyPosition",
-    "unique",
-    "partitioned",
-    "partitionKeyPosition",
-}
-
 
 class BackwardCompatibleEvolution(SchemaMergeStrategy):
     """
@@ -30,8 +22,9 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
 
     - A property in both schemas keeps its contract definition. If both have
       the same type, their nested properties evolve by these same rules.
-    - A property only in the observed schema is added to the contract as
-      optional, without key, uniqueness or partitioning constraints.
+    - A property only in the observed schema is added to the contract
+      without constraints, at every level: not required, not part of the
+      primary key, not unique and not a partition column.
     - A property only in the contract is kept. Data that no longer carries
       it has null values in it.
 
@@ -124,7 +117,7 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                     contract_child = contract.child(observed_child.name)
 
                     if contract_child is None:
-                        contract.add(self.as_optional_property(observed_child))
+                        contract.add(observed_child.copy_without_constraints())
                         continue
 
                     self.evolve(contract_child, observed_child)
@@ -147,28 +140,3 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                     contract.precision = observed.precision
 
         return contract
-
-    def as_optional_property(self, property: SchemaProperty) -> SchemaProperty:
-        """
-        A copy of the property as it enters the contract schema: optional and
-        without constraints, at every level.
-
-        Examples:
-
-            ```python
-            property = SchemaProperty(
-                name="id", logicalType="integer", required=True, primaryKey=True
-            )
-
-            BackwardCompatibleEvolution().as_optional_property(property)
-            # SchemaProperty(name="id", logicalType="integer", required=False)
-            ```
-        """
-        attributes = property.model_dump(exclude_unset=True, exclude=CONSTRAINT_ATTRIBUTES)
-        optional_property = type(property).model_validate(attributes).optional()
-
-        # children() returns the live list, through arrays and maps
-        children = optional_property.children()
-        children[:] = [self.as_optional_property(child) for child in children]
-
-        return optional_property

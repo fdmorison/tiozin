@@ -46,6 +46,14 @@ from .relationship import Relationship
 
 NO_POSITION = -1
 
+CONSTRAINT_ATTRIBUTES = {
+    "primaryKey",
+    "primaryKeyPosition",
+    "unique",
+    "partitioned",
+    "partitionKeyPosition",
+}
+
 TYPE_NAMES = (*LogicalType, *TiozinLogicalType)
 
 OPTIONS_BY_LOGICAL_TYPE = {
@@ -1819,6 +1827,31 @@ class SchemaProperty(Element):
 
         self.required = False
         return self
+
+    def copy_without_constraints(self) -> SchemaProperty:
+        """
+        A copy of this property without constraints, at every level: not
+        required, not part of the primary key, not unique and not a partition
+        column. This property is unchanged.
+
+        Examples:
+
+            ```python
+            property = SchemaProperty(
+                name="id", logicalType="integer", required=True, primaryKey=True
+            )
+
+            property.copy_without_constraints()
+            # SchemaProperty(name="id", logicalType="integer", required=False)
+            ```
+        """
+        attributes = self.model_dump(exclude_unset=True, exclude=CONSTRAINT_ATTRIBUTES)
+        optional_property = type(self).model_validate(attributes).optional()
+
+        children = optional_property.children()
+        children[:] = [child.copy_without_constraints() for child in children]
+
+        return optional_property
 
     def normalize_field_names(self, case: Case) -> Self:
         """
