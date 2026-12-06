@@ -56,6 +56,9 @@ Each method links to its full entry below.
 - [`find_required_fields()`](#find_required_fields): returns the required properties.
 - [`find_fields_classified_as()`](#find_fields_classified_as): returns the properties with a given classification.
 - [`find_undocumented_fields()`](#find_undocumented_fields): returns the properties without a description.
+- [`find_sensitive_candidates()`](#find_sensitive_candidates): returns the properties whose name suggests sensitive data, such as a password.
+- [`find_pii_candidates()`](#find_pii_candidates): returns the properties whose name suggests personal data, such as an email.
+- [`auto_classify()`](#auto_classify): classifies the properties by their names, as `sensitive` or `pii`.
 - [`find_all_fields()`](#find_all_fields): returns every property, parents before their children.
 - [`find()`](#find): returns the properties whose full path matches a glob pattern, or every property when the pattern is left out.
 
@@ -892,7 +895,7 @@ draft = schema.clone().string("nickname")
 
 ## Field Discovery
 
-Seven utility search methods return the properties that match a rule, in a dict that maps each full path, such as `customer.email`, to its property. The search covers nested properties and leaves the schema unchanged. To get only the paths, pass the result to `list()`.
+Nine utility search methods return the properties that match a rule, in a dict that maps each full path, such as `customer.email`, to its property. The search covers nested properties and leaves the schema unchanged. To get only the paths, pass the result to `list()`. [`auto_classify()`](#auto_classify) builds on two of them to classify the properties by their names.
 
 The examples in this section use this schema:
 
@@ -975,6 +978,90 @@ In the example schema, only `customer` has a description, so the method returns 
 ```python
 list(schema.find_undocumented_fields())
 # → ['order_id', 'tenant_id', 'order_date', 'customer.email', 'customer.phone']
+```
+
+### find_sensitive_candidates()
+
+Returns the properties whose name suggests sensitive data, such as a password, a card number, a bank account, or a health condition, in schema order.
+
+```python
+find_sensitive_candidates(terms: str | list[str] = None) -> dict[str, SchemaProperty]
+```
+
+This method, [`find_pii_candidates()`](#find_pii_candidates), and [`auto_classify()`](#auto_classify) share their own example schema:
+
+```python
+customers = (
+    Schema(name="customers")
+    .string("cpf")
+    .string("Password")
+    .string("customerEmail")
+    .string("bank_account")
+    .string("bio")
+)
+```
+
+```python
+list(customers.find_sensitive_candidates())
+# → ['Password', 'bank_account']
+```
+
+### find_pii_candidates()
+
+Returns the properties whose name suggests personal data, such as a name, an email, an address, or an identity document, in schema order. The properties that [`find_sensitive_candidates()`](#find_sensitive_candidates) returns are left out, so a field is never a candidate for both.
+
+```python
+find_pii_candidates(terms: str | list[str] = None) -> dict[str, SchemaProperty]
+```
+
+```python
+list(customers.find_pii_candidates())
+# → ['cpf', 'customerEmail']
+```
+
+### Which Fields Are Candidates
+
+Both methods look only at fields that hold a value. An object such as `address` is never a candidate, but its nested `address.street` can be. A field that already has a `classification` is never returned either.
+
+Names are compared by whole words, in any case and with any separator. `customerEmail`, `E-Mail 2`, `DT_NASCIMENTO`, `nome da mãe`, and `phones` are all PII candidates, while `file_name`, `statement_id`, `hotel`, `compass`, and `token_count` are not candidates.
+
+The built-in terms cover English, Portuguese, Spanish, French, and German, plus identity documents of several countries, such as CPF, CNPJ, SSN, DNI, CURP, and Aadhaar.
+
+To find names specific to a company, pass one term or a list of terms in `terms`. They are searched along with the built-in ones:
+
+```python
+employees = Schema(name="employees").string("nr_matricula").string("bio")
+
+list(employees.find_pii_candidates(terms="matricula"))
+# → ['nr_matricula']
+```
+
+### auto_classify()
+
+Classifies as `sensitive` the properties that [`find_sensitive_candidates()`](#find_sensitive_candidates) returns, and as `pii` the ones that [`find_pii_candidates()`](#find_pii_candidates) returns. A property that already has a classification keeps it.
+
+```python
+auto_classify() -> Schema
+```
+
+```python
+customers.auto_classify()
+
+customers["cpf"].classification
+# → 'pii'
+
+customers["Password"].classification
+# → 'sensitive'
+
+customers["bio"].classification
+# → None
+```
+
+Each step of `auto_classify()` can also run on its own, for example to review the candidates with [`show()`](#show) before classifying them, or to pass `terms`:
+
+```python
+customers.find_sensitive_candidates().classify("sensitive")
+customers.find_pii_candidates().classify("pii")
 ```
 
 ### find_all_fields()

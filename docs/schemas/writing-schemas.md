@@ -55,7 +55,7 @@ Each of the three works as follows:
 
 - **`logicalType`:** The canonical type of the property. Converters choose the type in another format from the `logicalType`, its options, and the [Tiozin conventions](#add-custom-properties).
 - **`physicalType`:** The type as the source wrote it, such as `varchar` or `bigint`. It is there only for debugging and manual reading, and converters never use it to choose a type.
-- **`classification`:** Free text that [`find_fields_classified_as()`](schema-api-reference.md#field-discovery) matches exactly, so `pii` and `PII` count as two different classifications.
+- **`classification`:** Free text that [`find_fields_classified_as()`](schema-api-reference.md#field-discovery) matches exactly, so `pii` and `PII` count as two different classifications. [`auto_classify()`](schema-api-reference.md#auto_classify) fills it in from the field names, with `sensitive` or `pii`.
 
 ## Nested Properties
 
