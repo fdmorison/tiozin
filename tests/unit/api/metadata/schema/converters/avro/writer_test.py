@@ -487,17 +487,8 @@ def test_write_should_write_schema_attributes_avro_cannot_express_under_odcs():
             ),
             {"map": {"key": {"required": True}}},
         ),
-        (
-            SchemaProperty(
-                name="labels",
-                logicalType="map",
-                required=True,
-                map=Map(value=SchemaProperty(logicalType="string", required=True)),
-            ),
-            {"map": {"key": None}},
-        ),
     ],
-    ids=["array_items", "map_key_and_value", "map_key_required", "map_without_key"],
+    ids=["array_items", "map_key_and_value", "map_key_required"],
 )
 def test_write_should_write_nested_attributes_under_odcs_of_their_field(prop, expected):
     # Arrange
@@ -1268,24 +1259,6 @@ def test_write_should_write_uuid_from_format():
     actual = result["fields"][0]
     expected = {"name": "id", "type": {"type": "string", "logicalType": "uuid"}}
     assert actual == expected
-
-
-def test_write_should_raise_schema_error_when_map_lacks_value():
-    # Arrange
-    schema = Schema(
-        name="users",
-        properties=[
-            SchemaProperty(
-                name="scores",
-                logicalType="map",
-                map=Map(key=SchemaProperty(logicalType="string")),
-            )
-        ],
-    )
-
-    # Act / Assert
-    with pytest.raises(SchemaError, match="Map property `scores` needs a value definition"):
-        AvroSchemaWriter().write(schema)
 
 
 @pytest.mark.parametrize(

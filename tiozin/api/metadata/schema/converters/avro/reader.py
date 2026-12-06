@@ -310,14 +310,11 @@ class AvroSchemaReader:
                     written_definition.get("items"),
                 )
             case "map":
-                key_attributes = map_attributes.get("key", {})
-                key = (
-                    {}
-                    if key_attributes is None
-                    else {"key": {**AvroType(const.MAP_KEY_TYPE).attributes, **key_attributes}}
-                )
                 property_attributes["map"] = {
-                    **key,
+                    "key": {
+                        **AvroType(const.MAP_KEY_TYPE).attributes,
+                        **(map_attributes.get("key") or {}),
+                    },
                     "value": self.read_type(
                         value_type.values,
                         {},

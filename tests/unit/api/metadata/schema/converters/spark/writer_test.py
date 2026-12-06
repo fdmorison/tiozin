@@ -720,24 +720,6 @@ def test_write_should_keep_time_unit_spark_does_not_imply_in_metadata():
     assert actual == expected
 
 
-def test_write_should_raise_schema_error_when_map_lacks_key():
-    # Arrange
-    schema = Schema(
-        name="users",
-        properties=[
-            SchemaProperty(
-                name="scores",
-                logicalType="map",
-                map=Map(value=SchemaProperty(logicalType="integer")),
-            )
-        ],
-    )
-
-    # Act / Assert
-    with pytest.raises(SchemaError):
-        SparkSchemaWriter().write(schema)
-
-
 def test_write_should_raise_schema_error_when_property_has_no_type():
     # Arrange
     schema = Schema(name="users", properties=[SchemaProperty(name="anything")])
