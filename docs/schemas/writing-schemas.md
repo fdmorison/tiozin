@@ -84,7 +84,7 @@ properties:
         logicalType: string
 ```
 
-When a map leaves out its `key` or its `value`, Tiozin gives the missing side a `string` definition, so `logicalType: map` alone describes a map from strings to strings.
+When an array leaves out its `items`, Tiozin gives them a `string` definition, so `logicalType: array` alone describes an array of strings. Maps work the same way: a missing `key` or `value` becomes `string`, so `logicalType: map` alone describes a map from strings to strings.
 
 A nested property is identified by its full path, with names joined by dots, such as `address.city`. A path crosses an array into the properties of its items and a map into the properties of its values, so `orders.order_id` refers to the `order_id` of each item in `orders`. The same path reads the property back from a loaded schema:
 
