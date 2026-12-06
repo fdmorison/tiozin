@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from tiozin.utils import default
+
 from .schema_merge_strategy import SchemaMergeStrategy
 
 if TYPE_CHECKING:
@@ -28,6 +30,8 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
 
     - A property in both schemas keeps its contract definition. If both have
       the same type, their nested properties evolve by these same rules.
+    - An integer in both schemas takes the observed format when it is larger
+      and has the same sign, such as i32 to i64.
     - A property only in the observed schema is added to the contract as
       optional, without key, uniqueness or partitioning constraints.
     - A property only in the contract is kept. Data that no longer carries
@@ -87,7 +91,7 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
             # contract now has an optional "age" property
             ```
         """
-        from ..model import LogicalType
+        from ..model import IntegerOptions, LogicalType
 
         contract_type = contract.effective_type()
         observed_type = observed.effective_type()
@@ -109,6 +113,11 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                         continue
 
                     self.evolve(contract_child, observed_child)
+            case LogicalType.INTEGER:
+                contract_options = default(contract.logicalTypeOptions, IntegerOptions())
+                observed_options = default(observed.logicalTypeOptions, IntegerOptions())
+                if contract_options.format < observed_options.format:
+                    contract.with_options(format=observed_options.format)
 
         return contract
 

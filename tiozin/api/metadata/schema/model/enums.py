@@ -1,4 +1,4 @@
-from typing import TypeAlias
+from typing import Self, TypeAlias
 
 import inflection
 
@@ -66,16 +66,35 @@ class IntegerFormat(LowerEnum):
     Data Contract Standard v3.2.0 defines them.
     """
 
-    INT8 = "i8"
-    INT16 = "i16"
-    INT32 = "i32"
-    INT64 = "i64"
-    INT128 = "i128"
-    UINT8 = "u8"
-    UINT16 = "u16"
-    UINT32 = "u32"
-    UINT64 = "u64"
-    UINT128 = "u128"
+    INT8 = "i8", 8, True
+    INT16 = "i16", 16, True
+    INT32 = "i32", 32, True
+    INT64 = "i64", 64, True
+    INT128 = "i128", 128, True
+    UINT8 = "u8", 8, False
+    UINT16 = "u16", 16, False
+    UINT32 = "u32", 32, False
+    UINT64 = "u64", 64, False
+    UINT128 = "u128", 128, False
+
+    def __new__(cls, value: str, bits: int, signed: bool) -> Self:
+        member = str.__new__(cls, value)
+        member._value_ = value
+        member.bits = bits
+        member.signed = signed
+        return member
+
+    def __lt__(self, other: object) -> bool:
+        """
+        Whether this format holds fewer bits than the other and has the same
+        sign, such as i32 < i64. A signed and an unsigned format are never
+        smaller than each other.
+        """
+        return (
+            isinstance(other, IntegerFormat)
+            and self.signed == other.signed
+            and self.bits < other.bits
+        )
 
 
 class NumberFormat(LowerEnum):
