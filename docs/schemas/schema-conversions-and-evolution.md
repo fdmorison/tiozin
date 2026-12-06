@@ -119,7 +119,7 @@ properties:
 Three rules drive the merge:
 
 - **Properties present in both schemas keep the contract's definition.** `id` stays required and stays the primary key, even though the observed `id` is neither. Integer formats, number formats, and decimal precision also stay as the contract defines them.
-- **New properties are added as optional, without key, uniqueness, or partitioning constraints.**
+- **Properties only in the observed schema are added without constraints.** The new property and every property nested under it are not required, not part of the primary key, not unique, and not a partition column, which is why `email` shows `required: false`.
 - **Properties only in the contract are kept.**
 
 When the data carries larger numbers than the contract allows, `allow_numeric_promotion=True` lets numeric properties take the larger observed type:

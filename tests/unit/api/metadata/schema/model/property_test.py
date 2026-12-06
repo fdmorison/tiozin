@@ -1851,6 +1851,261 @@ def test_optional_should_raise_schema_error_when_property_is_primary_key():
         prop.optional()
 
 
+def test_copy_without_constraints_should_mark_property_as_optional():
+    # Arrange
+    prop = SchemaProperty(name="email", logicalType="string", required=True)
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "email",
+        "logicalType": "string",
+        "required": False,
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_drop_constraints():
+    # Arrange
+    prop = SchemaProperty(
+        name="id",
+        logicalType="integer",
+        required=True,
+        primaryKey=True,
+        primaryKeyPosition=1,
+        unique=True,
+        partitioned=True,
+        partitionKeyPosition=1,
+    )
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "id",
+        "logicalType": "integer",
+        "required": False,
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_keep_other_attributes():
+    # Arrange
+    prop = SchemaProperty(
+        name="email",
+        logicalType="string",
+        logicalTypeOptions={"maxLength": 120},
+        description="Contact email",
+        tags=["contact"],
+        required=True,
+    )
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "email",
+        "logicalType": "string",
+        "logicalTypeOptions": {"maxLength": 120},
+        "description": "Contact email",
+        "tags": ["contact"],
+        "required": False,
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_leave_original_unchanged():
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        required=True,
+        properties=[
+            SchemaProperty(name="id", logicalType="integer", required=True, primaryKey=True),
+        ],
+    )
+
+    # Act
+    prop.copy_without_constraints()
+
+    # Assert
+    actual = prop.model_dump(exclude_unset=True)
+    expected = {
+        "name": "profile",
+        "logicalType": "object",
+        "required": True,
+        "properties": [
+            {"name": "id", "logicalType": "integer", "required": True, "primaryKey": True},
+        ],
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_return_new_property():
+    # Arrange
+    prop = SchemaProperty(name="email", logicalType="string", required=True)
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    assert result is not prop
+
+
+def test_copy_without_constraints_should_relax_object_children():
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="id", logicalType="integer", required=True, primaryKey=True),
+        ],
+    )
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "profile",
+        "logicalType": "object",
+        "required": False,
+        "properties": [
+            {"name": "id", "logicalType": "integer", "required": False},
+        ],
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_relax_children_of_array_of_objects():
+    # Arrange
+    prop = SchemaProperty(
+        name="friends",
+        logicalType="array",
+        items=SchemaProperty(
+            logicalType="object",
+            properties=[
+                SchemaProperty(name="id", logicalType="integer", required=True, unique=True),
+            ],
+        ),
+    )
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "friends",
+        "logicalType": "array",
+        "required": False,
+        "items": {
+            "logicalType": "object",
+            "properties": [
+                {"name": "id", "logicalType": "integer", "required": False},
+            ],
+        },
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_relax_children_of_map_of_objects():
+    # Arrange
+    prop = SchemaProperty(
+        name="attributes",
+        logicalType="map",
+        map=Map(
+            key=SchemaProperty(logicalType="string"),
+            value=SchemaProperty(
+                logicalType="object",
+                properties=[
+                    SchemaProperty(
+                        name="color",
+                        logicalType="string",
+                        required=True,
+                        partitioned=True,
+                    ),
+                ],
+            ),
+        ),
+    )
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "attributes",
+        "logicalType": "map",
+        "required": False,
+        "map": {
+            "key": {"logicalType": "string"},
+            "value": {
+                "logicalType": "object",
+                "properties": [
+                    {"name": "color", "logicalType": "string", "required": False},
+                ],
+            },
+        },
+    }
+    assert actual == expected
+
+
+def test_copy_without_constraints_should_relax_deeply_nested_descendants():
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[
+            SchemaProperty(
+                name="address",
+                logicalType="object",
+                required=True,
+                properties=[
+                    SchemaProperty(
+                        name="zip",
+                        logicalType="string",
+                        required=True,
+                        primaryKey=True,
+                        primaryKeyPosition=1,
+                    ),
+                ],
+            ),
+        ],
+    )
+
+    # Act
+    result = prop.copy_without_constraints()
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "profile",
+        "logicalType": "object",
+        "required": False,
+        "properties": [
+            {
+                "name": "address",
+                "logicalType": "object",
+                "required": False,
+                "properties": [
+                    {"name": "zip", "logicalType": "string", "required": False},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
 def test_find_all_fields_should_return_descendants_by_path():
     # Arrange
     prop = SchemaProperty(
