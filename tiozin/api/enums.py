@@ -19,7 +19,7 @@ class UpperEnum(StrEnum):
         return self.value
 
     def __repr__(self) -> str:
-        return self.value
+        return repr(self.value)
 
     @classmethod
     def _missing_(cls, value: str) -> Self:
@@ -40,7 +40,7 @@ class LowerEnum(StrEnum):
         return self.value
 
     def __repr__(self) -> str:
-        return self.value
+        return repr(self.value)
 
     @classmethod
     def _missing_(cls, value: str) -> Self:
