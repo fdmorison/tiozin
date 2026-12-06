@@ -2452,6 +2452,37 @@ def test_property_should_raise_schema_error_when_relationship_has_from():
         )
 
 
+def test_property_should_default_array_to_string_items():
+    # Act
+    result = SchemaProperty(name="tags", logicalType="array")
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "tags",
+        "logicalType": "array",
+        "items": {"logicalType": "string"},
+    }
+    assert actual == expected
+
+
+def test_property_should_default_array_to_string_items_when_array_type_is_assigned():
+    # Arrange
+    prop = SchemaProperty(name="tags", logicalType="string")
+
+    # Act
+    prop.logicalType = "array"
+
+    # Assert
+    actual = prop.model_dump(exclude_unset=True)
+    expected = {
+        "name": "tags",
+        "logicalType": "array",
+        "items": {"logicalType": "string"},
+    }
+    assert actual == expected
+
+
 def test_property_should_default_map_to_string_entries():
     # Act
     result = SchemaProperty(name="scores", logicalType="map")

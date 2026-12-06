@@ -2147,6 +2147,22 @@ class SchemaProperty(Element):
         return relationships
 
     @pyd.model_validator(mode="after")
+    def has_items_definition(self) -> Self:
+        """
+        Defaults the items of an array property to string when they are not given.
+
+        Examples:
+
+            ```python
+            SchemaProperty(name="tags", logicalType="array").items.logicalType
+            # 'string'
+            ```
+        """
+        if self.logicalType == LogicalType.ARRAY and self.items is None:
+            self.items = SchemaProperty(logicalType=LogicalType.STRING)
+        return self
+
+    @pyd.model_validator(mode="after")
     def has_map_definition(self) -> Self:
         """
         Defaults the key and the value of a map property to string when its map is not given.
