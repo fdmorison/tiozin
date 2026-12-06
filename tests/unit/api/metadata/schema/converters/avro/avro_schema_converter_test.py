@@ -274,24 +274,22 @@ def test_load_should_leave_name_unset_when_dumped_without_name():
     assert actual == expected
 
 
-def test_load_should_restore_map_without_key():
+def test_load_should_give_string_key_to_map_marked_without_key():
     # Arrange
-    schema = Schema(
-        name="users",
-        properties=[
-            SchemaProperty(
-                name="labels",
-                logicalType="map",
-                required=True,
-                map={
-                    "value": {"logicalType": "string", "physicalType": "string", "required": True}
-                },
-            )
+    document = {
+        "type": "record",
+        "name": "users",
+        "fields": [
+            {
+                "name": "labels",
+                "type": {"type": "map", "values": "string"},
+                "odcs": {"map": {"key": None}},
+            }
         ],
-    )
+    }
 
     # Act
-    result = AvroSchemaConverter().load(AvroSchemaConverter().dump(schema))
+    result = AvroSchemaConverter().load(document)
 
     # Assert
     actual = result.model_dump(exclude_unset=True)
@@ -304,7 +302,8 @@ def test_load_should_restore_map_without_key():
                 "physicalType": '{"type": "map", "values": "string"}',
                 "required": True,
                 "map": {
-                    "value": {"logicalType": "string", "physicalType": "string", "required": True}
+                    "key": {"logicalType": "string", "physicalType": "string"},
+                    "value": {"logicalType": "string", "physicalType": "string", "required": True},
                 },
             }
         ],

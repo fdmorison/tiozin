@@ -1767,6 +1767,8 @@ class SchemaProperty(Element):
         return self
 
     def _clear_type(self) -> None:
+        self.logicalType = None
+
         for field in TypeField:
             setattr(self, field, None)
             self.model_fields_set.discard(field)
@@ -2143,6 +2145,22 @@ class SchemaProperty(Element):
             )
 
         return relationships
+
+    @pyd.model_validator(mode="after")
+    def has_map_definition(self) -> Self:
+        """
+        Defaults the key and the value of a map property to string when its map is not given.
+
+        Examples:
+
+            ```python
+            SchemaProperty(name="scores", logicalType="map").map.value.logicalType
+            # 'string'
+            ```
+        """
+        if self.logicalType == LogicalType.MAP and self.map is None:
+            self.map = Map()
+        return self
 
     def __getitem__(self, path: str | Iterable[str]) -> SchemaProperty:
         path = PropertyPath(path)

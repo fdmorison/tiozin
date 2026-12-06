@@ -2234,12 +2234,33 @@ def test_property_should_read_options_of_its_logical_type(logical_type, options_
     assert type(result.logicalTypeOptions) is options_type
 
 
-@pytest.mark.parametrize("logical_type", ["boolean", "map", None])
+@pytest.mark.parametrize("logical_type", ["boolean", None])
 def test_property_should_accept_any_option_when_logical_type_has_no_options(logical_type):
     # Act
     result = SchemaProperty(
         name="value",
         logicalType=logical_type,
+        logicalTypeOptions={"precision": 3},
+    )
+
+    # Assert
+    actual = result.logicalTypeOptions.model_dump()
+    expected = {"precision": 3}
+    assert actual == expected
+
+
+def test_property_should_accept_any_option_when_logical_type_is_map():
+    # Arrange
+    definition = Map(
+        key=SchemaProperty(logicalType="string"),
+        value=SchemaProperty(logicalType="integer"),
+    )
+
+    # Act
+    result = SchemaProperty(
+        name="value",
+        logicalType="map",
+        map=definition,
         logicalTypeOptions={"precision": 3},
     )
 
@@ -2429,6 +2450,43 @@ def test_property_should_raise_schema_error_when_relationship_has_from():
             logicalType="integer",
             relationships=[{"from": "orders.customer_id", "to": "customers.id"}],
         )
+
+
+def test_property_should_default_map_to_string_entries():
+    # Act
+    result = SchemaProperty(name="scores", logicalType="map")
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "scores",
+        "logicalType": "map",
+        "map": {
+            "key": {"logicalType": "string"},
+            "value": {"logicalType": "string"},
+        },
+    }
+    assert actual == expected
+
+
+def test_property_should_default_map_to_string_entries_when_map_type_is_assigned():
+    # Arrange
+    prop = SchemaProperty(name="scores", logicalType="object")
+
+    # Act
+    prop.logicalType = "map"
+
+    # Assert
+    actual = prop.model_dump(exclude_unset=True)
+    expected = {
+        "name": "scores",
+        "logicalType": "map",
+        "map": {
+            "key": {"logicalType": "string"},
+            "value": {"logicalType": "string"},
+        },
+    }
+    assert actual == expected
 
 
 def test_property_should_accept_children_whose_names_differ_only_by_case():
