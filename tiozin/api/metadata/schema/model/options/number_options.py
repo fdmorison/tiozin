@@ -11,7 +11,7 @@ class NumberOptions(LogicalTypeOptions):
     Options of the number logical type.
 
     The standard declares i32 as the default format, but only accepts f32 and
-    f64, so the format has no default here.
+    f64, so the format defaults to f32.
 
     Examples:
 
@@ -26,8 +26,8 @@ class NumberOptions(LogicalTypeOptions):
 
     model_config = pyd.ConfigDict(extra="forbid")
 
-    format: NumberFormat | None = pyd.Field(
-        None,
+    format: NumberFormat = pyd.Field(
+        NumberFormat.FLOAT32,
         description="Size of the values, named as the Rust float types.",
     )
     multipleOf: int | float | None = pyd.Field(

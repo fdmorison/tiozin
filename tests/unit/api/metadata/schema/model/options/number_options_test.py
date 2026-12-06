@@ -10,7 +10,7 @@ def test_number_options_should_default_to_spec_values():
     # Assert
     actual = result.model_dump()
     expected = {
-        "format": None,
+        "format": "f32",
         "multipleOf": None,
         "minimum": None,
         "exclusiveMinimum": None,
