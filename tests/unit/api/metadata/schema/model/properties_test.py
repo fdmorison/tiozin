@@ -340,6 +340,30 @@ def test_optional_should_mark_every_property_as_optional():
     assert actual == expected
 
 
+def test_optional_should_keep_primary_keys_required():
+    # Arrange
+    schema = (
+        Schema(name="users")
+        .integer("id", required=True, primaryKey=True)
+        .string("email", required=True)
+    )
+    properties = schema.find_all_fields()
+
+    # Act
+    properties.optional()
+
+    # Assert
+    actual = schema.model_dump(exclude_unset=True)
+    expected = {
+        "name": "users",
+        "properties": [
+            {"name": "id", "logicalType": "integer", "required": True, "primaryKey": True},
+            {"name": "email", "logicalType": "string", "required": False},
+        ],
+    }
+    assert actual == expected
+
+
 def test_optional_should_return_same_collection():
     # Arrange
     properties = Schema(name="users").integer("id", required=True).find_all_fields()
