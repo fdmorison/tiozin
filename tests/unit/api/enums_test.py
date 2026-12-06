@@ -32,9 +32,9 @@ def test_upper_enum_str_should_return_value():
     assert actual == expected
 
 
-def test_upper_enum_repr_should_return_value():
+def test_upper_enum_repr_should_quote_value():
     actual = repr(SampleUpper.FOO)
-    expected = "FOO"
+    expected = "'FOO'"
     assert actual == expected
 
 
@@ -83,9 +83,9 @@ def test_lower_enum_str_should_return_value():
     assert actual == expected
 
 
-def test_lower_enum_repr_should_return_value():
+def test_lower_enum_repr_should_quote_value():
     actual = repr(SampleLower.FOO)
-    expected = "foo"
+    expected = "'foo'"
     assert actual == expected
 
 
