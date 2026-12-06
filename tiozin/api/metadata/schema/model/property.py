@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterable
 from typing import Any, ClassVar, Self, TypeAlias, Unpack
 
@@ -10,6 +11,7 @@ from tiozin.utils import default
 
 from ..exceptions import PropertyNotFoundError, SchemaError
 from ..typehint import BasePropertyKwargs
+from ..utils import GLOBSTAR, glob_match
 from .element import Element
 from .enum_value import EnumValue
 from .enums import (
@@ -1870,25 +1872,69 @@ class SchemaProperty(Element):
         Every nested property by its full path, such as "friends.name".
         Parents come before their children.
 
+        Deprecated, and removed in the next major version. Use `find_all_fields()`.
+
         Examples:
 
             ```python
-            list(address.flatten())
+            list(address.find_all_fields())
             # ['city', 'zip_code']
 
-            list(schema["friends"].flatten())
+            list(schema["friends"].find_all_fields())
             # ['name']
             ```
         """
-        flattened = SchemaProperties()
+        warnings.warn(
+            "`flatten` is deprecated and will be removed in the next major version. "
+            "Use `find_all_fields()` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.find_all_fields()
+
+    def find(self, pattern: str = None, case_sensitive: bool = None) -> SchemaProperties:
+        """
+        The nested properties whose full path matches the glob pattern, in
+        schema order. Without a pattern, every nested property. Matching is
+        case-sensitive by default.
+
+        Examples:
+
+            ```python
+            list(schema.root.find("payload.*_name"))
+            # ['payload.first_name', 'payload.last_name']
+            ```
+        """
+        pattern = default(pattern, GLOBSTAR)
+        globs = pattern.split(PATH_SEPARATOR)
+
+        return SchemaProperties(
+            (path, property)
+            for path, property in self.find_all_fields().items()
+            if glob_match(path.split(PATH_SEPARATOR), globs, case_sensitive)
+        )
+
+    def find_all_fields(self) -> SchemaProperties:
+        """
+        Every nested property by its full path, such as "friends.name".
+        Parents come before their children.
+
+        Examples:
+
+            ```python
+            list(address.find_all_fields())
+            # ['city', 'zip_code']
+            ```
+        """
+        fields = SchemaProperties()
 
         for child in self.children():
-            flattened[child.name] = child
+            fields[child.name] = child
 
-            for path, descendant in child.flatten().items():
-                flattened[f"{child.name}{PATH_SEPARATOR}{path}"] = descendant
+            for path, descendant in child.find_all_fields().items():
+                fields[f"{child.name}{PATH_SEPARATOR}{path}"] = descendant
 
-        return flattened
+        return fields
 
     def find_primary_keys(self) -> SchemaProperties:
         """
@@ -1904,7 +1950,9 @@ class SchemaProperty(Element):
             ```
         """
         keys = [
-            (path, property) for path, property in self.flatten().items() if property.primaryKey
+            (path, property)
+            for path, property in self.find_all_fields().items()
+            if property.primaryKey
         ]
         keys.sort(
             key=lambda key: (
@@ -1928,7 +1976,9 @@ class SchemaProperty(Element):
             ```
         """
         columns = [
-            (path, property) for path, property in self.flatten().items() if property.partitioned
+            (path, property)
+            for path, property in self.find_all_fields().items()
+            if property.partitioned
         ]
         columns.sort(
             key=lambda column: (
@@ -1952,7 +2002,7 @@ class SchemaProperty(Element):
         """
         return SchemaProperties(
             (path, property)
-            for path, property in self.flatten().items()
+            for path, property in self.find_all_fields().items()
             if property.classification == classification
         )
 
@@ -1969,7 +2019,9 @@ class SchemaProperty(Element):
             ```
         """
         return SchemaProperties(
-            (path, property) for path, property in self.flatten().items() if property.required
+            (path, property)
+            for path, property in self.find_all_fields().items()
+            if property.required
         )
 
     def find_undocumented_fields(self) -> SchemaProperties:
@@ -1986,7 +2038,7 @@ class SchemaProperty(Element):
         """
         return SchemaProperties(
             (path, property)
-            for path, property in self.flatten().items()
+            for path, property in self.find_all_fields().items()
             if not (property.description or "").strip()
         )
 

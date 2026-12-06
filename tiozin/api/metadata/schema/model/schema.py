@@ -205,6 +205,8 @@ class Schema(Element):
         Every property by its full path, such as "friends.name". Parents come
         before their children.
 
+        Deprecated, and removed in the next major version. Use `find_all_fields()`.
+
         Examples:
 
             ```python
@@ -215,7 +217,65 @@ class Schema(Element):
             # ['name', 'friends', 'friends.name']
             ```
         """
-        return self.root.flatten()
+        warnings.warn(
+            "`flatten` is deprecated and will be removed in the next major version. "
+            "Use `find_all_fields()` instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self.root.find_all_fields()
+
+    def find(self, pattern: str = None, case_sensitive: bool = None) -> SchemaProperties:
+        """
+        The properties whose full path matches the glob pattern, in schema
+        order. Without a pattern, every property.
+
+        "*" matches any part of a single name, "?" one character, and "[abc]"
+        one of the characters. None of them crosses a ".". "**" matches zero
+        or more names. Matching is case-sensitive unless `case_sensitive` is
+        False.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="events")
+            schema.string("payload.first_name").string("payload.last_name")
+            schema.string("payload.address.name")
+
+            list(schema.find("*"))
+            # ['payload']
+
+            list(schema.find("payload.*_name"))
+            # ['payload.first_name', 'payload.last_name']
+
+            list(schema.find("payload.*.name"))
+            # ['payload.address.name']
+
+            list(schema.find("**.name"))
+            # ['payload.address.name']
+
+            list(schema.find("PAYLOAD.FIRST_NAME", case_sensitive=False))
+            # ['payload.first_name']
+            ```
+        """
+        return self.root.find(pattern, case_sensitive)
+
+    def find_all_fields(self) -> SchemaProperties:
+        """
+        Every property by its full path, such as "friends.name". Parents come
+        before their children.
+
+        Examples:
+
+            ```python
+            schema = Schema(name="users").string("name").array("friends", of="object")
+            schema.string("friends.name")
+
+            list(schema.find_all_fields())
+            # ['name', 'friends', 'friends.name']
+            ```
+        """
+        return self.root.find_all_fields()
 
     def find_primary_keys(self) -> SchemaProperties:
         """
@@ -316,10 +376,10 @@ class Schema(Element):
             schema = Schema(name="users").string("First Name").object("Home Address")
             schema.string("Home Address.Zip Code")
 
-            list(schema.normalize_field_names().flatten())
+            list(schema.normalize_field_names().find_all_fields())
             # ['first_name', 'home_address', 'home_address.zip_code']
 
-            list(schema.normalize_field_names("camel").flatten())
+            list(schema.normalize_field_names("camel").find_all_fields())
             # ['firstName', 'homeAddress', 'homeAddress.zipCode']
             ```
         """
@@ -340,7 +400,7 @@ class Schema(Element):
         Examples:
 
             ```python
-            list(Schema(name="users").string("name").string("Age").sort().flatten())
+            list(Schema(name="users").string("name").string("Age").sort().find_all_fields())
             # ['Age', 'name']
             ```
         """
@@ -359,7 +419,7 @@ class Schema(Element):
             observed = Schema(name="users").integer("id").string("email")
 
             contract.evolve(observed)
-            list(contract.flatten())
+            list(contract.find_all_fields())
             # ['id', 'email']
 
             contract["email"].required
@@ -547,7 +607,7 @@ class Schema(Element):
             # }
             ```
         """
-        properties = self.flatten()
+        properties = self.find_all_fields()
         classifications: dict[str, list[str]] = {}
 
         for path, property in properties.items():

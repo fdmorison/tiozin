@@ -571,7 +571,7 @@ def test_clone_should_be_independent_from_original():
     result.remove("age")
 
     # Assert
-    actual = list(prop.flatten())
+    actual = list(prop.find_all_fields())
     expected = ["age"]
     assert actual == expected
 
@@ -1831,7 +1831,7 @@ def test_optional_should_mark_property_as_optional():
     assert actual == expected
 
 
-def test_flatten_should_return_descendants_by_path():
+def test_find_all_fields_should_return_descendants_by_path():
     # Arrange
     prop = SchemaProperty(
         name="profile",
@@ -1847,7 +1847,7 @@ def test_flatten_should_return_descendants_by_path():
     )
 
     # Act
-    result = prop.flatten()
+    result = prop.find_all_fields()
 
     # Assert
     actual = list(result)
@@ -1855,7 +1855,7 @@ def test_flatten_should_return_descendants_by_path():
     assert actual == expected
 
 
-def test_flatten_should_go_through_arrays_and_maps():
+def test_find_all_fields_should_go_through_arrays():
     # Arrange
     prop = SchemaProperty(
         name="profile",
@@ -1869,6 +1869,24 @@ def test_flatten_should_go_through_arrays_and_maps():
                     properties=[SchemaProperty(name="name", logicalType="string")],
                 ),
             ),
+        ],
+    )
+
+    # Act
+    result = prop.find_all_fields()
+
+    # Assert
+    actual = list(result)
+    expected = ["friends", "friends.name"]
+    assert actual == expected
+
+
+def test_find_all_fields_should_go_through_maps():
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[
             SchemaProperty(
                 name="attributes",
                 logicalType="map",
@@ -1884,11 +1902,161 @@ def test_flatten_should_go_through_arrays_and_maps():
     )
 
     # Act
-    result = prop.flatten()
+    result = prop.find_all_fields()
 
     # Assert
     actual = list(result)
-    expected = ["friends", "friends.name", "attributes", "attributes.color"]
+    expected = ["attributes", "attributes.color"]
+    assert actual == expected
+
+
+def test_flatten_should_return_descendants_with_deprecation_warning():
+    # Arrange
+    prop = SchemaProperty(
+        name="profile",
+        logicalType="object",
+        properties=[
+            SchemaProperty(
+                name="address",
+                logicalType="object",
+                properties=[SchemaProperty(name="city", logicalType="string")],
+            ),
+            SchemaProperty(name="age", logicalType="integer"),
+        ],
+    )
+
+    # Act
+    with pytest.warns(DeprecationWarning, match=r"Use `find_all_fields\(\)` instead"):
+        result = prop.flatten()
+
+    # Assert
+    actual = list(result)
+    expected = ["address", "address.city", "age"]
+    assert actual == expected
+
+
+def test_find_should_return_properties_matching_glob():
+    # Arrange
+    prop = SchemaProperty(
+        name="events",
+        logicalType="object",
+        properties=[
+            SchemaProperty(
+                name="payload",
+                logicalType="object",
+                properties=[
+                    SchemaProperty(name="name", logicalType="string"),
+                    SchemaProperty(name="first_name", logicalType="string"),
+                    SchemaProperty(name="last_name", logicalType="string"),
+                ],
+            ),
+        ],
+    )
+
+    # Act
+    result = prop.find("payload.*_name")
+
+    # Assert
+    actual = list(result)
+    expected = ["payload.first_name", "payload.last_name"]
+    assert actual == expected
+
+
+def test_find_should_return_properties_recursively_when_glob_is_omitted():
+    # Arrange
+    prop = SchemaProperty(
+        name="events",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="id", logicalType="integer"),
+            SchemaProperty(
+                name="payload",
+                logicalType="object",
+                properties=[
+                    SchemaProperty(
+                        name="address",
+                        logicalType="object",
+                        properties=[
+                            SchemaProperty(name="city", logicalType="string"),
+                        ],
+                    ),
+                ],
+            ),
+        ],
+    )
+
+    # Act
+    result = prop.find()
+
+    # Assert
+    actual = list(result)
+    expected = ["id", "payload", "payload.address", "payload.address.city"]
+    assert actual == expected
+
+
+def test_find_should_match_exact_case():
+    # Arrange
+    prop = SchemaProperty(
+        name="events",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="email", logicalType="string"),
+            SchemaProperty(name="EMAIL_ADDRESS", logicalType="string"),
+        ],
+    )
+
+    # Act
+    result = prop.find("email*")
+
+    # Assert
+    actual = list(result)
+    expected = ["email"]
+    assert actual == expected
+
+
+def test_find_should_ignore_case_when_case_sensitive_is_false():
+    # Arrange
+    prop = SchemaProperty(
+        name="events",
+        logicalType="object",
+        properties=[
+            SchemaProperty(name="email", logicalType="string"),
+            SchemaProperty(name="EMAIL_ADDRESS", logicalType="string"),
+        ],
+    )
+
+    # Act
+    result = prop.find("email*", case_sensitive=False)
+
+    # Assert
+    actual = list(result)
+    expected = ["email", "EMAIL_ADDRESS"]
+    assert actual == expected
+
+
+def test_find_should_return_the_schema_properties_instead_of_copies():
+    # Arrange
+    prop = SchemaProperty(
+        name="events",
+        logicalType="object",
+        properties=[
+            SchemaProperty(
+                name="payload",
+                logicalType="object",
+                properties=[
+                    SchemaProperty(name="first_name", logicalType="string"),
+                    SchemaProperty(name="age", logicalType="string"),
+                ],
+            ),
+        ],
+    )
+
+    # Act
+    prop.find("payload.*_name").require()
+
+    # Assert
+    actual = list(prop.find_required_fields())
+    expected = ["payload.first_name"]
     assert actual == expected
 
 
@@ -1916,7 +2084,7 @@ def test_sort_should_sort_children_by_name_at_every_level():
     # Assert
     actual = (
         result is prop,
-        list(prop.flatten()),
+        list(prop.find_all_fields()),
     )
     expected = (
         True,
@@ -1946,7 +2114,7 @@ def test_normalize_field_names_should_rename_descendants_to_case():
     actual = (
         result is prop,
         prop.name,
-        list(prop.flatten()),
+        list(prop.find_all_fields()),
     )
     expected = (
         True,

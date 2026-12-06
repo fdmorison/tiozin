@@ -56,6 +56,8 @@ Each method links to its full entry below.
 - [`find_required_fields()`](#find_required_fields): returns the required properties.
 - [`find_fields_classified_as()`](#find_fields_classified_as): returns the properties with a given classification.
 - [`find_undocumented_fields()`](#find_undocumented_fields): returns the properties without a description.
+- [`find_all_fields()`](#find_all_fields): returns every property, parents before their children.
+- [`find()`](#find): returns the properties whose full path matches a glob pattern, or every property when the pattern is left out.
 
 **Summary**
 
@@ -890,7 +892,7 @@ draft = schema.clone().string("nickname")
 
 ## Field Discovery
 
-Five utility search methods return the properties that match a rule, in a dict that maps each full path, such as `customer.email`, to its property. The search covers nested properties and leaves the schema unchanged. To get only the paths, pass the result to `list()`.
+Seven utility search methods return the properties that match a rule, in a dict that maps each full path, such as `customer.email`, to its property. The search covers nested properties and leaves the schema unchanged. To get only the paths, pass the result to `list()`.
 
 The examples in this section use this schema:
 
@@ -973,6 +975,60 @@ In the example schema, only `customer` has a description, so the method returns 
 ```python
 list(schema.find_undocumented_fields())
 # → ['order_id', 'tenant_id', 'order_date', 'customer.email', 'customer.phone']
+```
+
+### find_all_fields()
+
+Returns every property, nested ones included, with parents before their children.
+
+```python
+find_all_fields() -> dict[str, SchemaProperty]
+```
+
+For the example schema, it returns all six properties:
+
+```python
+list(schema.find_all_fields())
+# → ['order_id', 'tenant_id', 'order_date', 'customer', 'customer.email', 'customer.phone']
+```
+
+### find()
+
+Returns the properties whose full path matches a glob pattern, in schema order. Without a pattern, it returns every property, the same as [`find_all_fields()`](#find_all_fields).
+
+```python
+find(pattern: str = None, case_sensitive: bool = None) -> dict[str, SchemaProperty]
+```
+
+The pattern is a dotted path, such as `customer.email`, and can use these wildcards:
+
+- **`*`:** any part of a single name. It never crosses a `.`, so it stays within one level.
+- **`?`:** exactly one character.
+- **`[abc]`:** one of the characters between the brackets.
+- **`**`:** in place of a whole name, zero or more names, so the pattern reaches any depth.
+
+On the example schema, a lone `*` lists the top-level properties:
+
+```python
+list(schema.find("*"))
+# → ['order_id', 'tenant_id', 'order_date', 'customer']
+```
+
+A wildcard can also fill in part of a name, or reach a nested property at any depth:
+
+```python
+list(schema.find("*_id"))
+# → ['order_id', 'tenant_id']
+
+list(schema.find("**.email"))
+# → ['customer.email']
+```
+
+Matching is case-sensitive. With `case_sensitive=False`, case is ignored:
+
+```python
+list(schema.find("CUSTOMER.*", case_sensitive=False))
+# → ['customer.email', 'customer.phone']
 ```
 
 ## Summarize a Schema

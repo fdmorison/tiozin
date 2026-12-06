@@ -68,7 +68,7 @@ def test_add_should_add_property_inside_object():
     schema.add("profile.age", "integer")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["profile", "profile.age"]
     assert actual == expected
 
@@ -81,7 +81,7 @@ def test_add_should_add_property_whose_name_differs_only_by_case():
     schema.add("NAME", "string")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["name", "NAME"]
     assert actual == expected
 
@@ -970,7 +970,7 @@ def test_schema_should_accept_names_that_differ_only_by_case():
     )
 
     # Assert
-    actual = list(result.flatten())
+    actual = list(result.find_all_fields())
     expected = ["name", "Name"]
     assert actual == expected
 
@@ -1091,7 +1091,7 @@ def test_remove_should_remove_property():
     schema.remove("email")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["name"]
     assert actual == expected
 
@@ -1115,7 +1115,7 @@ def test_remove_should_remove_nested_property():
     schema.remove("profile.age")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["profile", "profile.city"]
     assert actual == expected
 
@@ -1166,7 +1166,7 @@ def test_rename_property_should_rename_nested_property():
     schema.rename_property("profile.bio", "biography")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["profile", "profile.biography", "profile.city"]
     assert actual == expected
 
@@ -1179,7 +1179,7 @@ def test_rename_property_should_rename_property_inside_array_of_objects():
     schema.rename_property("friends.age", "years")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["friends", "friends.years"]
     assert actual == expected
 
@@ -1192,7 +1192,7 @@ def test_rename_property_should_keep_nested_properties():
     schema.rename_property("profile", "details")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["details", "details.bio"]
     assert actual == expected
 
@@ -1205,7 +1205,7 @@ def test_rename_property_should_change_case_of_its_own_name():
     schema.rename_property("email", "Email")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["Email"]
     assert actual == expected
 
@@ -1218,7 +1218,7 @@ def test_rename_property_should_accept_name_that_differs_only_by_case_from_a_sib
     schema.rename_property("email", "NAME")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["name", "NAME"]
     assert actual == expected
 
@@ -1248,7 +1248,25 @@ def test_rename_property_should_raise_schema_error_when_new_name_is_invalid(new_
         schema.rename_property("email", new_name)
 
 
-def test_flatten_should_return_properties_by_path_with_parents_first():
+def test_find_should_return_properties_matching_glob():
+    # Arrange
+    schema = (
+        Schema(name="events")
+        .string("payload.name")
+        .string("payload.first_name")
+        .string("payload.last_name")
+    )
+
+    # Act
+    result = schema.find("payload.*_name")
+
+    # Assert
+    actual = list(result)
+    expected = ["payload.first_name", "payload.last_name"]
+    assert actual == expected
+
+
+def test_find_all_fields_should_return_properties_by_path_with_parents_first():
     # Arrange
     schema = (
         Schema(name="users")
@@ -1260,11 +1278,25 @@ def test_flatten_should_return_properties_by_path_with_parents_first():
     )
 
     # Act
-    result = schema.flatten()
+    result = schema.find_all_fields()
 
     # Assert
     actual = list(result)
     expected = ["name", "profile", "profile.age", "friends", "friends.name"]
+    assert actual == expected
+
+
+def test_flatten_should_return_properties_recursively_with_deprecation_warning():
+    # Arrange
+    schema = Schema(name="events").integer("id").string("payload.address.city")
+
+    # Act
+    with pytest.warns(DeprecationWarning, match=r"Use `find_all_fields\(\)` instead"):
+        result = schema.flatten()
+
+    # Assert
+    actual = list(result)
+    expected = ["id", "payload", "payload.address", "payload.address.city"]
     assert actual == expected
 
 
@@ -1634,7 +1666,7 @@ def test_sort_should_sort_properties_by_name_ignoring_case_at_every_level():
     # Assert
     actual = (
         result is schema,
-        list(schema.flatten()),
+        list(schema.find_all_fields()),
     )
     expected = (
         True,
@@ -1653,7 +1685,7 @@ def test_normalize_field_names_should_rename_properties_to_snake_case_by_default
     # Assert
     actual = (
         result is schema,
-        list(schema.flatten()),
+        list(schema.find_all_fields()),
     )
     expected = (
         True,
@@ -1670,7 +1702,7 @@ def test_normalize_field_names_should_rename_properties_to_given_case():
     schema.normalize_field_names("camel")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["homeAddress", "homeAddress.zipCode"]
     assert actual == expected
 
@@ -1742,7 +1774,7 @@ def test_root_should_edit_schema():
     schema.root.add(SchemaProperty(name="name", logicalType="string"))
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["name"]
     assert actual == expected
 
@@ -1778,7 +1810,7 @@ def test_clone_should_be_independent_from_original():
     result.remove("profile.age")
 
     # Assert
-    actual = list(schema.flatten())
+    actual = list(schema.find_all_fields())
     expected = ["profile", "profile.age"]
     assert actual == expected
 

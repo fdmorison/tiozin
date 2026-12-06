@@ -7,7 +7,7 @@ from tiozin.exceptions import SchemaError
 def test_describe_should_describe_every_property_in_schema():
     # Arrange
     schema = Schema(name="users").integer("id").string("email", description="E-mail")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.describe("TODO")
@@ -27,7 +27,7 @@ def test_describe_should_describe_every_property_in_schema():
 def test_describe_should_describe_nested_properties():
     # Arrange
     schema = Schema(name="users").object("profile").integer("profile.age")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.describe("TODO")
@@ -52,7 +52,7 @@ def test_describe_should_describe_nested_properties():
 
 def test_describe_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act
     result = properties.describe("TODO")
@@ -64,7 +64,7 @@ def test_describe_should_return_same_collection():
 def test_classify_should_classify_every_property_in_schema():
     # Arrange
     schema = Schema(name="users").integer("id").string("email", classification="pii")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.classify("restricted")
@@ -84,7 +84,7 @@ def test_classify_should_classify_every_property_in_schema():
 def test_classify_should_classify_nested_properties():
     # Arrange
     schema = Schema(name="users").object("profile").string("profile.email")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.classify("pii")
@@ -109,7 +109,7 @@ def test_classify_should_classify_nested_properties():
 
 def test_classify_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act
     result = properties.classify("pii")
@@ -121,7 +121,7 @@ def test_classify_should_return_same_collection():
 def test_set_tags_should_tag_every_property_in_schema():
     # Arrange
     schema = Schema(name="users").integer("id").string("email", tags=["contact"])
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.set_tags(["gdpr"])
@@ -140,7 +140,7 @@ def test_set_tags_should_tag_every_property_in_schema():
 
 def test_set_tags_should_accept_single_tag():
     # Arrange
-    properties = Schema(name="users").string("email", tags=["contact"]).flatten()
+    properties = Schema(name="users").string("email", tags=["contact"]).find_all_fields()
 
     # Act
     properties.set_tags("gdpr")
@@ -154,7 +154,7 @@ def test_set_tags_should_accept_single_tag():
 def test_set_tags_should_tag_nested_properties():
     # Arrange
     schema = Schema(name="users").object("profile").string("profile.email")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.set_tags(["gdpr"])
@@ -179,7 +179,7 @@ def test_set_tags_should_tag_nested_properties():
 
 def test_set_tags_should_give_each_property_its_own_list():
     # Arrange
-    properties = Schema(name="users").integer("id").string("email").flatten()
+    properties = Schema(name="users").integer("id").string("email").find_all_fields()
 
     # Act
     properties.set_tags(["gdpr"])
@@ -191,7 +191,7 @@ def test_set_tags_should_give_each_property_its_own_list():
 def test_set_tags_should_clear_every_property_when_tags_are_none():
     # Arrange
     schema = Schema(name="users").integer("id", tags=["key"]).string("email", tags=["gdpr"])
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.set_tags(None)
@@ -210,7 +210,7 @@ def test_set_tags_should_clear_every_property_when_tags_are_none():
 
 def test_set_tags_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act
     result = properties.set_tags("gdpr")
@@ -222,7 +222,7 @@ def test_set_tags_should_return_same_collection():
 def test_add_tags_should_tag_every_property_in_schema():
     # Arrange
     schema = Schema(name="users").integer("id").string("email")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.add_tags("gdpr")
@@ -241,7 +241,7 @@ def test_add_tags_should_tag_every_property_in_schema():
 
 def test_add_tags_should_append_after_existing_tags():
     # Arrange
-    properties = Schema(name="users").string("email", tags=["contact"]).flatten()
+    properties = Schema(name="users").string("email", tags=["contact"]).find_all_fields()
 
     # Act
     properties.add_tags("gdpr")
@@ -254,7 +254,7 @@ def test_add_tags_should_append_after_existing_tags():
 
 def test_add_tags_should_not_repeat_existing_tag():
     # Arrange
-    properties = Schema(name="users").string("email", tags=["gdpr"]).flatten()
+    properties = Schema(name="users").string("email", tags=["gdpr"]).find_all_fields()
 
     # Act
     properties.add_tags("gdpr")
@@ -267,7 +267,7 @@ def test_add_tags_should_not_repeat_existing_tag():
 
 def test_add_tags_should_accept_list():
     # Arrange
-    properties = Schema(name="users").string("email").flatten()
+    properties = Schema(name="users").string("email").find_all_fields()
 
     # Act
     properties.add_tags(["gdpr", "contact"])
@@ -280,7 +280,7 @@ def test_add_tags_should_accept_list():
 
 def test_add_tags_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act
     result = properties.add_tags("gdpr")
@@ -292,7 +292,7 @@ def test_add_tags_should_return_same_collection():
 def test_require_should_mark_every_property_as_required():
     # Arrange
     schema = Schema(name="users").integer("id").string("email")
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.require()
@@ -311,7 +311,7 @@ def test_require_should_mark_every_property_as_required():
 
 def test_require_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act
     result = properties.require()
@@ -323,7 +323,7 @@ def test_require_should_return_same_collection():
 def test_optional_should_mark_every_property_as_optional():
     # Arrange
     schema = Schema(name="users").integer("id", required=True).string("email", required=True)
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.optional()
@@ -342,7 +342,7 @@ def test_optional_should_mark_every_property_as_optional():
 
 def test_optional_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id", required=True).flatten()
+    properties = Schema(name="users").integer("id", required=True).find_all_fields()
 
     # Act
     result = properties.optional()
@@ -356,7 +356,7 @@ def test_to_string_should_make_every_property_a_plain_string():
     schema = (
         Schema(name="orders").int32("id").decimal("amount", 10, 2).timestamp("created_at", "millis")
     )
-    properties = schema.flatten()
+    properties = schema.find_all_fields()
 
     # Act
     properties.to_string()
@@ -376,7 +376,7 @@ def test_to_string_should_make_every_property_a_plain_string():
 
 def test_to_string_should_return_same_collection():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act
     result = properties.to_string()
@@ -387,7 +387,7 @@ def test_to_string_should_return_same_collection():
 
 def test_show_should_print_each_property_under_its_full_path(capsys):
     # Arrange
-    properties = Schema(name="users").object("profile").integer("profile.age").flatten()
+    properties = Schema(name="users").object("profile").integer("profile.age").find_all_fields()
 
     # Act
     properties.show()
@@ -411,7 +411,7 @@ def test_show_should_print_each_property_under_its_full_path(capsys):
 
 def test_show_should_raise_schema_error_when_theme_is_unknown():
     # Arrange
-    properties = Schema(name="users").integer("id").flatten()
+    properties = Schema(name="users").integer("id").find_all_fields()
 
     # Act / Assert
     with pytest.raises(SchemaError, match="Invalid value 'draculaa'. Must be one of:"):
