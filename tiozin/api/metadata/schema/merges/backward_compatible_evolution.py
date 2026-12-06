@@ -32,6 +32,10 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
       the same type, their nested properties evolve by these same rules.
     - An integer in both schemas takes the observed format when it is larger
       and has the same sign, such as i32 to i64.
+    - A floating point number in both schemas takes the observed format when
+      it is larger, such as f32 to f64.
+    - A decimal in both schemas takes the observed precision when it is larger
+      and the scale is the same, such as decimal(10,2) to decimal(12,2).
     - A property only in the observed schema is added to the contract as
       optional, without key, uniqueness or partitioning constraints.
     - A property only in the contract is kept. Data that no longer carries
@@ -91,7 +95,7 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
             # contract now has an optional "age" property
             ```
         """
-        from ..model import IntegerOptions, LogicalType
+        from ..model import IntegerOptions, LogicalType, NumberOptions
 
         contract_type = contract.effective_type()
         observed_type = observed.effective_type()
@@ -118,6 +122,18 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                 observed_options = default(observed.logicalTypeOptions, IntegerOptions())
                 if contract_options.format < observed_options.format:
                     contract.with_options(format=observed_options.format)
+            case LogicalType.NUMBER:
+                contract_options = default(contract.logicalTypeOptions, NumberOptions())
+                observed_options = default(observed.logicalTypeOptions, NumberOptions())
+                if contract_options.format < observed_options.format:
+                    contract.with_options(format=observed_options.format)
+                if (
+                    contract.precision is not None
+                    and observed.precision is not None
+                    and contract.scale == observed.scale
+                    and contract.precision < observed.precision
+                ):
+                    contract.precision = observed.precision
 
         return contract
 

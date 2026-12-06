@@ -643,6 +643,476 @@ def test_merge_should_promote_integer_map_values():
     assert actual == expected
 
 
+def test_merge_should_promote_number_to_larger_format():
+    # Arrange
+    contract = Schema(name="contract").float32("price")
+    observed = Schema(name="observed").float64("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_number_with_default_format_to_larger_format():
+    # Arrange
+    contract = Schema(name="contract").number("price")
+    observed = Schema(name="observed").float64("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_narrow_number_format():
+    # Arrange
+    contract = Schema(name="contract").float64("price")
+    observed = Schema(name="observed").float32("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_narrow_number_to_default_format():
+    # Arrange
+    contract = Schema(name="contract").float64("price")
+    observed = Schema(name="observed").number("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_number_with_default_format_equal_to_observed():
+    # Arrange
+    contract = Schema(name="contract").number("price")
+    observed = Schema(name="observed").float32("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number"},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_number_with_same_format():
+    # Arrange
+    contract = Schema(name="contract").number("price")
+    observed = Schema(name="observed").number("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number"},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_contract_options_when_promoting_number():
+    # Arrange
+    contract = Schema(name="contract").number("price", logicalTypeOptions={"minimum": 0})
+    observed = Schema(name="observed").float64("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "logicalTypeOptions": {"format": "f64", "minimum": 0},
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_number_array_items():
+    # Arrange
+    contract = Schema(
+        name="contract",
+        properties=[
+            SchemaProperty(
+                name="prices",
+                logicalType="array",
+                items=SchemaProperty(
+                    logicalType="number",
+                    logicalTypeOptions={"format": "f32"},
+                ),
+            ),
+        ],
+    )
+    observed = Schema(
+        name="observed",
+        properties=[
+            SchemaProperty(
+                name="prices",
+                logicalType="array",
+                items=SchemaProperty(
+                    logicalType="number",
+                    logicalTypeOptions={"format": "f64"},
+                ),
+            ),
+        ],
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "prices",
+                "logicalType": "array",
+                "items": {"logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_number_map_values():
+    # Arrange
+    contract = Schema(
+        name="contract",
+        properties=[
+            SchemaProperty(
+                name="prices",
+                logicalType="map",
+                map={
+                    "key": SchemaProperty(logicalType="string"),
+                    "value": SchemaProperty(
+                        logicalType="number",
+                        logicalTypeOptions={"format": "f32"},
+                    ),
+                },
+            ),
+        ],
+    )
+    observed = Schema(
+        name="observed",
+        properties=[
+            SchemaProperty(
+                name="prices",
+                logicalType="map",
+                map={
+                    "key": SchemaProperty(logicalType="string"),
+                    "value": SchemaProperty(
+                        logicalType="number",
+                        logicalTypeOptions={"format": "f64"},
+                    ),
+                },
+            ),
+        ],
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "prices",
+                "logicalType": "map",
+                "map": {
+                    "key": {"logicalType": "string"},
+                    "value": {"logicalType": "number", "logicalTypeOptions": {"format": "f64"}},
+                },
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_decimal_to_larger_precision():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 10, 2)
+    observed = Schema(name="observed").decimal("price", 12, 2)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "customProperties": [
+                    {"property": "precision", "value": 12},
+                    {"property": "scale", "value": 2},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_narrow_decimal_precision():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 12, 2)
+    observed = Schema(name="observed").decimal("price", 10, 2)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "customProperties": [
+                    {"property": "precision", "value": 12},
+                    {"property": "scale", "value": 2},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_decimal_with_same_precision():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 10, 2)
+    observed = Schema(name="observed").decimal("price", 10, 2)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "customProperties": [
+                    {"property": "precision", "value": 10},
+                    {"property": "scale", "value": 2},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_promote_decimal_with_different_scale():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 10, 2)
+    observed = Schema(name="observed").decimal("price", 12, 4)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "customProperties": [
+                    {"property": "precision", "value": 10},
+                    {"property": "scale", "value": 2},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_decimal_without_scale_to_larger_precision():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 10)
+    observed = Schema(name="observed").decimal("price", 12)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "customProperties": [
+                    {"property": "precision", "value": 12},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_not_turn_float_into_decimal():
+    # Arrange
+    contract = Schema(name="contract").float32("price")
+    observed = Schema(name="observed").decimal("price", 12, 2)
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {"name": "price", "logicalType": "number", "logicalTypeOptions": {"format": "f32"}},
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_keep_decimal_precision_when_observed_is_float():
+    # Arrange
+    contract = Schema(name="contract").decimal("price", 10, 2)
+    observed = Schema(name="observed").float64("price")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "price",
+                "logicalType": "number",
+                "logicalTypeOptions": {"format": "f64"},
+                "customProperties": [
+                    {"property": "precision", "value": 10},
+                    {"property": "scale", "value": 2},
+                ],
+            },
+        ],
+    }
+    assert actual == expected
+
+
+def test_merge_should_promote_decimal_array_items():
+    # Arrange
+    contract = Schema(
+        name="contract",
+        properties=[
+            SchemaProperty(
+                name="prices",
+                logicalType="array",
+                items=SchemaProperty(
+                    logicalType="number",
+                    precision=10,
+                    scale=2,
+                ),
+            ),
+        ],
+    )
+    observed = Schema(
+        name="observed",
+        properties=[
+            SchemaProperty(
+                name="prices",
+                logicalType="array",
+                items=SchemaProperty(
+                    logicalType="number",
+                    precision=12,
+                    scale=2,
+                ),
+            ),
+        ],
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = result.model_dump(exclude_unset=True)
+    expected = {
+        "name": "contract",
+        "properties": [
+            {
+                "name": "prices",
+                "logicalType": "array",
+                "items": {
+                    "logicalType": "number",
+                    "customProperties": [
+                        {"property": "precision", "value": 12},
+                        {"property": "scale", "value": 2},
+                    ],
+                },
+            },
+        ],
+    }
+    assert actual == expected
+
+
 def test_merge_should_add_property_whose_name_differs_only_by_case():
     # Arrange
     contract = Schema(name="contract").string("id")

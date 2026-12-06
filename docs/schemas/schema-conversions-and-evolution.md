@@ -116,10 +116,12 @@ properties:
   required: false
 ```
 
-Four rules drive the merge:
+Six rules drive the merge:
 
-- **Properties present in both schemas keep the contract's definition.** `id` stays required and stays the primary key, even though the observed `id` is neither. Integer formats are the one exception, covered by the next rule.
+- **Properties present in both schemas keep the contract's definition.** `id` stays required and stays the primary key, even though the observed `id` is neither. Integer formats, number formats, and decimal precision are the exceptions, covered by the next three rules.
 - **An integer in both schemas takes the observed format when it is larger and has the same sign.** A contract `integer("id")`, which is `i32`, becomes `i64` when the observed `id` comes from `int64("id")`. The format never narrows, so a contract `int64("id")` stays `i64` when the observed `id` is `i32`.
+- **A floating point number in both schemas takes the observed format when it is larger.** A contract `number("price")`, which counts as `f32`, becomes `f64` when the observed `price` comes from `float64("price")`. The format never narrows, so a contract `float64("price")` stays `f64` when the observed `price` is `f32`.
+- **A decimal in both schemas takes the observed precision when it is larger and the scale is the same.** A contract `decimal("price", 10, 2)` becomes `decimal(12,2)` when the observed `price` comes from `decimal("price", 12, 2)`. The precision never narrows, and it stays as it is when the scales differ, such as `decimal(10,2)` with `decimal(12,4)`. A contract `number` without precision stays as it is, so a float never turns into a decimal.
 - **New properties are added as optional, without key, uniqueness, or partitioning constraints.**
 - **Properties only in the contract are kept.**
 
