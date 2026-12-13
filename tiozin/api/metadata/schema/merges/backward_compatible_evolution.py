@@ -41,6 +41,9 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
     Attributes:
         allow_numeric_promotion: Whether an integer, floating point number or decimal
             in both schemas takes a larger observed type. Defaults to False.
+        keep_observed_order: Whether the properties follow the order of the observed
+            schema, at every level. Properties only in the contract come last, in their
+            contract order. Defaults to False.
 
     Examples:
 
@@ -69,8 +72,13 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
         ```
     """
 
-    def __init__(self, allow_numeric_promotion: bool = None) -> None:
+    def __init__(
+        self,
+        allow_numeric_promotion: bool = None,
+        keep_observed_order: bool = None,
+    ) -> None:
         self.allow_numeric_promotion = default(allow_numeric_promotion, False)
+        self.keep_observed_order = default(keep_observed_order, False)
 
     def merge(self, target: Schema, source: Schema) -> Schema:
         self.evolve(target.root, source.root)
@@ -121,6 +129,10 @@ class BackwardCompatibleEvolution(SchemaMergeStrategy):
                         continue
 
                     self.evolve(contract_child, observed_child)
+
+                if self.keep_observed_order:
+                    order = {child.name: index for index, child in enumerate(observed.children())}
+                    contract.children().sort(key=lambda child: order.get(child.name, len(order)))
             case LogicalType.INTEGER if self.allow_numeric_promotion:
                 contract_options = default(contract.logicalTypeOptions, IntegerOptions())
                 observed_options = default(observed.logicalTypeOptions, IntegerOptions())
