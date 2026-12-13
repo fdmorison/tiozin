@@ -365,6 +365,208 @@ def test_merge_should_preserve_target_type(contract: Schema, observed: Schema, e
     assert actual == expected
 
 
+def test_merge_should_keep_contract_order_by_default():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("name").string("id").string("email")
+
+    # Act
+    result = BackwardCompatibleEvolution().merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["id", "email", "name"]
+    assert actual == expected
+
+
+def test_merge_should_keep_contract_order_when_observed_order_is_off():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("name").string("id").string("email")
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=False).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["id", "email", "name"]
+    assert actual == expected
+
+
+def test_merge_should_keep_observed_order_when_observed_order_is_on():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("name").string("id").string("email")
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["name", "id", "email"]
+    assert actual == expected
+
+
+def test_merge_should_add_new_property_at_observed_position_when_observed_order_is_on():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("name").string("phone").string("id").string("email")
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["name", "phone", "id", "email"]
+    assert actual == expected
+
+
+def test_merge_should_keep_contract_only_properties_at_end_when_observed_order_is_on():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("email")
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["email", "id", "name"]
+    assert actual == expected
+
+
+def test_merge_should_keep_observed_order_inside_object_when_observed_order_is_on():
+    # Arrange
+    contract = (
+        Schema(name="contract")
+        .object("customer")
+        .string("customer.id")
+        .string("customer.email")
+        .string("customer.name")
+    )
+    observed = (
+        Schema(name="observed")
+        .object("customer")
+        .string("customer.name")
+        .string("customer.id")
+        .string("customer.email")
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["customer", "customer.name", "customer.id", "customer.email"]
+    assert actual == expected
+
+
+def test_merge_should_keep_observed_order_inside_array_of_objects_when_observed_order_is_on():
+    # Arrange
+    contract = (
+        Schema(name="contract")
+        .array("customers", of="object")
+        .string("customers.id")
+        .string("customers.email")
+        .string("customers.name")
+    )
+    observed = (
+        Schema(name="observed")
+        .array("customers", of="object")
+        .string("customers.name")
+        .string("customers.id")
+        .string("customers.email")
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["customers", "customers.name", "customers.id", "customers.email"]
+    assert actual == expected
+
+
+def test_merge_should_keep_observed_order_inside_map_of_objects_when_observed_order_is_on():
+    # Arrange
+    contract = (
+        Schema(name="contract")
+        .map("customers", value="object")
+        .string("customers.id")
+        .string("customers.email")
+        .string("customers.name")
+    )
+    observed = (
+        Schema(name="observed")
+        .map("customers", value="object")
+        .string("customers.name")
+        .string("customers.id")
+        .string("customers.email")
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["customers", "customers.name", "customers.id", "customers.email"]
+    assert actual == expected
+
+
+def test_merge_should_keep_contract_order_for_empty_observed_when_observed_order_is_on():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed")
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["id", "email", "name"]
+    assert actual == expected
+
+
+def test_merge_should_keep_observed_order_for_empty_contract_when_observed_order_is_on():
+    # Arrange
+    contract = Schema(name="contract")
+    observed = Schema(name="observed").string("name").string("id").string("email")
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["name", "id", "email"]
+    assert actual == expected
+
+
+def test_merge_should_keep_contract_order_for_different_types_when_observed_order_is_on():
+    # Arrange
+    contract = (
+        Schema(name="contract")
+        .object("customers")
+        .string("customers.id")
+        .string("customers.email")
+        .string("customers.name")
+    )
+    observed = (
+        Schema(name="observed")
+        .array("customers", of="object")
+        .string("customers.name")
+        .string("customers.id")
+        .string("customers.email")
+    )
+
+    # Act
+    result = BackwardCompatibleEvolution(keep_observed_order=True).merge(contract, observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["customers", "customers.id", "customers.email", "customers.name"]
+    assert actual == expected
+
+
 def test_merge_should_not_promote_integer_by_default():
     # Arrange
     contract = Schema(name="contract").int32("id")
