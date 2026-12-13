@@ -3291,19 +3291,18 @@ wheels = [
 
 [[package]]
 name = "tio-spark"
-version = "0.1.2"
+version = "0.1.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "tiozin" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/42/92/f4d3531e5afed0adde4663b2b27cd75b2df86d8df9c202bd5ea9f81d9feb/tio_spark-0.1.2.tar.gz", hash = "sha256:3c9103bd0b708a1c7cf0e4171d3a963a226c53e03cf229cb25ea9548dd39923e", size = 31472, upload-time = "2026-11-20T22:29:28.695Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/05/01/c760fd3c1ea7a42bd46466fa87c48894a2c5cc8bcb61c3e7da0924332daa/tio_spark-0.1.6.tar.gz", hash = "sha256:b31e73c84f48915f945a3687a3d4162fc31c241571a7270b7abe12bf1b4d99a4", size = 33356, upload-time = "2026-11-23T02:06:43.897Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/37/f6/afc21cbeecf986a6ad6637bf70b25432f67adfab0ef8922c9fde2344f376/tio_spark-0.1.2-py3-none-any.whl", hash = "sha256:2e074ddafa6a3e1621b40da7ca9da3d89dd332f7ae97742d2569bd77a273b323", size = 40840, upload-time = "2026-11-20T22:29:27.763Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/b3/290a5d64d41c021273acdab0388519839e5f50dcf0147067ee45feb9693f/tio_spark-0.1.6-py3-none-any.whl", hash = "sha256:a8c18d8ae5459c404987ccce39a20d4f49243e02640f1c37c4d39612bdb1a415", size = 43422, upload-time = "2026-11-23T02:06:43.11Z" },
 ]
 
 [package.optional-dependencies]
 pyspark35 = [
-    { name = "databricks-sdk" },
     { name = "pyspark", extra = ["connect"] },
 ]
 
