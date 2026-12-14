@@ -5,6 +5,7 @@ from tiozin.api.resourceful import OptionalResourceful
 from tiozin.api.runtime.dataset import Datasets
 from tiozin.compose import tioproxy
 from tiozin.exceptions import RequiredArgumentError
+from tiozin.utils import default
 
 from ...tiozin import Tiozin
 from .proxy import OutputProxy
@@ -34,6 +35,8 @@ class Output(OptionalResourceful, Tiozin, Generic[TData]):
     Attributes:
         name: Unique identifier for this output within the job.
         description: Short description of the data destination.
+        schema_evolution: Whether the contract evolves with the schema of the data,
+            keeping backward compatibility, and is registered again. Defaults to False.
     """
 
     def __init__(
@@ -42,6 +45,7 @@ class Output(OptionalResourceful, Tiozin, Generic[TData]):
         description: str = None,
         schema_subject: str = None,
         schema_version: str = None,
+        schema_evolution: bool = None,
         **options,
     ) -> None:
         super().__init__(name, description, **options)
@@ -52,6 +56,7 @@ class Output(OptionalResourceful, Tiozin, Generic[TData]):
 
         self.schema_subject = schema_subject
         self.schema_version = schema_version
+        self.schema_evolution = default(schema_evolution, False)
 
     def setup(self) -> None:
         pass

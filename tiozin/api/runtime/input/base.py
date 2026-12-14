@@ -5,6 +5,7 @@ from tiozin.api.resourceful import OptionalResourceful
 from tiozin.api.runtime.dataset import Datasets
 from tiozin.compose import tioproxy
 from tiozin.exceptions import RequiredArgumentError
+from tiozin.utils import default
 
 from ...tiozin import Tiozin
 from .proxy import InputProxy
@@ -36,6 +37,8 @@ class Input(OptionalResourceful, Tiozin, Generic[TData]):
         description: Short description of the data source.
         schema_subject: Schema registry subject name.
         schema_version: Specific schema version.
+        schema_evolution: Whether the contract evolves with the schema of the data,
+            keeping backward compatibility, and is registered again. Defaults to False.
     """
 
     def __init__(
@@ -44,6 +47,7 @@ class Input(OptionalResourceful, Tiozin, Generic[TData]):
         description: str = None,
         schema_subject: str = None,
         schema_version: str = None,
+        schema_evolution: bool = None,
         **options,
     ) -> None:
         super().__init__(name, description, **options)
@@ -54,6 +58,7 @@ class Input(OptionalResourceful, Tiozin, Generic[TData]):
 
         self.schema_subject = schema_subject
         self.schema_version = schema_version
+        self.schema_evolution = default(schema_evolution, False)
 
     def setup(self) -> None:
         pass
