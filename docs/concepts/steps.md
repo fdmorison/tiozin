@@ -38,6 +38,7 @@ Three lifecycle methods define the contract:
 | `description` | no | `str` | `None` | Short description of the data source |
 | `schema_subject` | no | `str` | `None` | Schema registry subject name |
 | `schema_version` | no | `str` | `None` | Specific schema version to enforce |
+| `schema_evolution` | no | `bool` | `False` | Evolves the contract with the schema of the data, keeping backward compatibility, and registers it again. If the subject has no contract yet, registers the schema of the data as its first version. See [Evolve the Contract with the Data](../how-to/how-to-use-schemas.md#evolve-the-contract-with-the-data) |
 
 ### Domain overrides
 
@@ -110,6 +111,7 @@ class MyCoTransform(CoTransform[Any]):
 | `description` | no | `str` | `None` | Short description of the transformation |
 | `schema_subject` | no | `str` | `None` | Schema registry subject name |
 | `schema_version` | no | `str` | `None` | Specific schema version to enforce |
+| `schema_evolution` | no | `bool` | `False` | Evolves the contract with the schema of the data, keeping backward compatibility, and registers it again. If the subject has no contract yet, registers the schema of the data as its first version. See [Evolve the Contract with the Data](../how-to/how-to-use-schemas.md#evolve-the-contract-with-the-data) |
 
 Transforms accept the same domain override fields as inputs.
 
@@ -149,6 +151,7 @@ Three lifecycle methods define the contract:
 | `description` | no | `str` | `None` | Short description of the destination |
 | `schema_subject` | no | `str` | `None` | Schema registry subject name |
 | `schema_version` | no | `str` | `None` | Specific schema version to enforce |
+| `schema_evolution` | no | `bool` | `False` | Evolves the contract with the schema of the data, keeping backward compatibility, and registers it again. If the subject has no contract yet, registers the schema of the data as its first version. See [Evolve the Contract with the Data](../how-to/how-to-use-schemas.md#evolve-the-contract-with-the-data) |
 
 Outputs accept the same domain override fields as inputs.
 

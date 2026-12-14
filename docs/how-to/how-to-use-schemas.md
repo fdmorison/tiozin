@@ -92,6 +92,38 @@ What happens when the registry cannot find a schema depends on its `failfast` se
 
 See [Registries](../concepts/registries.md) for registry configuration and behavior.
 
+## Evolve the Contract with the Data
+
+A step's schema works as a contract for its data. When the data gains new columns, the contract can grow with it. To turn this on, set `schema_evolution: true` on an Input, Transform, or Output:
+
+```yaml
+outputs:
+  - kind: SparkFileOutput
+    name: save_customers
+    path: .output/customers
+    format: parquet
+    schema_subject: auto
+    schema_evolution: true
+```
+
+Evolution needs a `schema_subject`, which names the contract to evolve.
+
+After the step runs successfully, Tiozin merges the schema of the data the step produced into the contract the registry returned, keeping backward compatibility. The merge follows the rules in [Evolve a Schema](../schemas/schema-conversions-and-evolution.md#evolve-a-schema):
+
+- Properties in both schemas keep the contract's definition.
+- New properties are added as optional, without constraints.
+- Properties only in the contract are kept.
+
+The evolved contract follows the property order of the data, at every level, and properties only in the contract come last. This is the `keep_observed_order` option described in [Evolve a Schema](../schemas/schema-conversions-and-evolution.md#evolve-a-schema).
+
+The evolved schema becomes the step's schema, and Tiozin registers it again under the same subject. With [`FileSchemaRegistry`](../tio_kernel/file-schema-registry.md), that rewrites the subject's YAML file, as described in [How Schemas Are Stored](../tio_kernel/file-schema-registry.md#how-schemas-are-stored).
+
+When the registry has no schema for the subject, Tiozin registers the schema of the data as the first version of the contract. A missing schema gets this far only when the registry's `failfast` is off. With `failfast` on, the step fails first, as [Handle Missing Schemas](#handle-missing-schemas) explains.
+
+This happens on every successful run while `schema_evolution` is on. If the step fails, Tiozin registers nothing.
+
+If the contract has no `name`, it is registered with the step's `model` as its name, as [SchemaRegistry](../concepts/registries.md#schemaregistry) describes.
+
 ## Access the Schema in Plugin Code
 
 During `read()`, `transform()`, or `write()`, plugin code reads the resolved schema from `self.context.output_schema`. The transform below keeps only the columns the schema declares:

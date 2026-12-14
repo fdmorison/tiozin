@@ -147,6 +147,8 @@ list(contract.find_all_fields())
 
 The rules apply at every level of nesting. Names are case sensitive, so `email` and `Email` are two different properties.
 
+To evolve a step's contract with its data on every run, see [Evolve the Contract with the Data](../how-to/how-to-use-schemas.md#evolve-the-contract-with-the-data).
+
 ## Copy Documentation
 
 `document_from()` works in the opposite direction: it copies the contract's documentation into the observed schema and leaves the observed structure and types unchanged:
