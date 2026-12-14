@@ -30,7 +30,6 @@ inputs:
     format: csv
     header: true
     inferSchema: true
-    schema_subject: auto
 
 transforms:
   - kind: SparkSqlTransform
@@ -57,3 +56,5 @@ outputs:
       - created_at
       - _{{layer}}_created_at
     partition_by: days(created_at)
+    schema_subject: auto
+    schema_evolution: true

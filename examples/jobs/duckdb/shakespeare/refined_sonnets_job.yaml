@@ -24,7 +24,6 @@ inputs:
     name: load_poems
     layer: raw
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{product}}/date={{today}}/filestem={{model}}
-    schema_subject: auto
 
 transforms:
   - kind: DuckdbWordCountTransform
@@ -36,3 +35,5 @@ outputs:
   - kind: DuckdbFileOutput
     name: save_word_counts
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}/date={{today}}
+    schema_subject: auto
+    schema_evolution: true

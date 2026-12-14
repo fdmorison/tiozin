@@ -24,7 +24,6 @@ inputs:
     path: examples/data/ecommerce/orders.csv
     format: csv
     header: true
-    schema_subject: auto
 
 transforms:
   - kind: DuckdbSqlTransform
@@ -46,3 +45,5 @@ outputs:
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}
     format: parquet
     mode: overwrite
+    schema_subject: auto
+    schema_evolution: true

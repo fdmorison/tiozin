@@ -24,7 +24,6 @@ inputs:
     path: examples/data/{{product}}/*.txt
     format: text
     explode_filepath: true
-    schema_subject: auto
 
 outputs:
   - kind: DuckdbFileOutput
@@ -33,3 +32,5 @@ outputs:
     mode: overwrite
     partition_by:
     - filestem
+    schema_subject: auto
+    schema_evolution: true

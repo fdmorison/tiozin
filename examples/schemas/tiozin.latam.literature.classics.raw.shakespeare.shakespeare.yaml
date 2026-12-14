@@ -1,12 +1,40 @@
 name: shakespeare
-physicalName: shakespeare
 physicalType: table
+physicalName: shakespeare
 description: Raw shakespeare data ingested from source system.
-
 properties:
-
-  - name: value
-    logicalType: string
-    physicalType: string
-    required: true
-    description: Regular text value from the original Shakespeare dataset
+- name: value
+  logicalType: string
+  physicalType: string
+  description: Regular text value from the original Shakespeare dataset
+  required: true
+- name: filesize
+  logicalType: integer
+  description: Size of the source file in bytes
+  logicalTypeOptions:
+    format: i64
+  required: true
+- name: dirpath
+  logicalType: string
+  description: Path of the directory that holds the source file
+  required: true
+- name: dirname
+  logicalType: string
+  description: Name of the directory that holds the source file
+  required: true
+- name: filepath
+  logicalType: string
+  description: Full path of the source file
+  required: true
+- name: filename
+  logicalType: string
+  description: Name of the source file, with extension
+  required: true
+- name: filestem
+  logicalType: string
+  description: Name of the source file, without extension
+  required: true
+- name: filetype
+  logicalType: string
+  description: Extension of the source file
+  required: true
