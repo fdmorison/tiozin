@@ -252,7 +252,7 @@ def test_get_should_not_show_schema_when_show_schema_is_false(capsys):
 
 def test_register_should_send_schema_to_registry():
     # Arrange
-    schema = MagicMock(spec=Schema)
+    schema = Schema(name="orders").string("id")
     subject = "acme.eu.sales.orders.raw.crm.order"
 
     wrapped_registry = MagicMock()
@@ -269,7 +269,7 @@ def test_register_should_resolve_subject_when_auto():
     # Arrange
     template = "{{org}}.{{region}}.{{domain}}"
     subject = "acme.eu.sales"
-    schema = MagicMock(spec=Schema)
+    schema = Schema(name="orders").string("id")
 
     wrapped_registry = MagicMock()
     wrapped_registry.subject_template = template
@@ -280,6 +280,38 @@ def test_register_should_resolve_subject_when_auto():
 
     # Assert
     wrapped_registry.context.render.assert_called_with(template)
+
+
+def test_register_should_name_schema_after_model_when_schema_has_no_name():
+    # Arrange
+    subject = "acme.eu.sales.orders.raw.crm.order"
+    schema = Schema().string("id")
+
+    wrapped_registry = MagicMock()
+    wrapped_registry.context.model = "orders"
+    wrapped_registry.context.render.return_value = subject
+
+    # Act
+    SchemaRegistryProxy(wrapped_registry).register(subject, schema)
+
+    # Assert
+    wrapped_registry.register.assert_called_with(subject, Schema(name="orders").string("id"))
+
+
+def test_register_should_keep_schema_name():
+    # Arrange
+    subject = "acme.eu.sales.orders.raw.crm.order"
+    schema = Schema(name="purchases").string("id")
+
+    wrapped_registry = MagicMock()
+    wrapped_registry.context.model = "orders"
+    wrapped_registry.context.render.return_value = subject
+
+    # Act
+    SchemaRegistryProxy(wrapped_registry).register(subject, schema)
+
+    # Assert
+    wrapped_registry.register.assert_called_with(subject, Schema(name="purchases").string("id"))
 
 
 def test_register_should_raise_when_identifier_is_empty():

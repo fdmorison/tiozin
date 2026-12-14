@@ -63,6 +63,19 @@ Each registry type defines its own read and write methods. The signatures differ
 
 All registries that have a `get()` method raise when the item is not found and `failfast=True`. When `failfast=False` (the default), `get()` returns `None` instead.
 
+### SchemaRegistry
+
+Before a schema registry stores a schema with no `name`, Tiozin sets the name to the step's `model`. A schema that already has a name keeps it. This applies to every schema registered through `register()`.
+
+For example, a step whose `model` is `customers` registers a schema with no name:
+
+```yaml
+properties:
+  - name: id
+    logicalType: integer
+# → name: customers
+```
+
 ### BatchRegistry
 
 The `BatchRegistry` persists and queries batches.
