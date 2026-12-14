@@ -1,56 +1,63 @@
 name: high_value_orders
-physicalName: high_value_orders
 physicalType: table
+physicalName: high_value_orders
 description: High-value completed orders enriched with customer data.
-
 properties:
-
-  - name: customer_id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    description: Unique customer identifier
-
-  - name: customer_name
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Full name of the customer
-
-  - name: country
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Country of the customer
-
-  - name: order_id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    primaryKey: true
-    primaryKeyPosition: 1
-    description: Unique order identifier
-
-  - name: total
-    logicalType: number
-    physicalType: decimal
-    required: true
-    description: Total amount of the order
-
-  - name: status
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Current status of the order
-
-  - name: created_at
-    logicalType: timestamp
-    physicalType: timestamp
-    required: true
-    description: Timestamp when the order was placed
-
-  - name: segment
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Customer value segment of the order
+- name: customer_id
+  logicalType: integer
+  physicalType: integer
+  description: Unique customer identifier
+  required: true
+- name: customer_name
+  logicalType: string
+  physicalType: varchar
+  description: Full name of the customer
+  required: true
+- name: country
+  logicalType: string
+  physicalType: varchar
+  description: Country of the customer
+  required: true
+- name: order_id
+  logicalType: integer
+  physicalType: integer
+  description: Unique order identifier
+  required: true
+  primaryKey: true
+  primaryKeyPosition: 1
+- name: total
+  logicalType: number
+  physicalType: decimal
+  description: Total amount of the order
+  required: true
+- name: status
+  logicalType: string
+  physicalType: varchar
+  description: Current status of the order
+  required: true
+- name: created_at
+  logicalType: timestamp
+  physicalType: timestamp
+  description: Timestamp when the order was placed
+  required: true
+- name: segment
+  logicalType: string
+  physicalType: varchar
+  description: Customer value segment of the order
+  required: true
+- name: _refined_run_id
+  logicalType: string
+  description: Run id of the job that wrote the record
+  required: true
+- name: _refined_nominal_date
+  logicalType: string
+  description: Nominal time of the run that wrote the record
+  required: true
+- name: _refined_created_at
+  logicalType: timestamp
+  description: When the record was written
+  required: true
+- name: _source_created_at
+  logicalType: timestamp
+  description: Creation timestamp of the record in the source
+  required: true

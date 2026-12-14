@@ -1,44 +1,53 @@
 name: customers
-physicalName: customers
 physicalType: table
+physicalName: customers
 description: Raw customer master data ingested from source system.
-
 properties:
-
-  - name: id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    primaryKey: true
-    primaryKeyPosition: 1
-    description: Unique customer identifier
-
-  - name: name
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Full name of the customer
-
-  - name: email
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Email address of the customer
-
-  - name: country
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Country of the customer
-
-  - name: created_at
-    logicalType: timestamp
-    physicalType: timestamp
-    required: true
-    description: Timestamp when the customer was created
-
-  - name: updated_at
-    logicalType: timestamp
-    physicalType: timestamp
-    required: true
-    description: Timestamp when the customer was last updated
+- name: id
+  logicalType: integer
+  physicalType: integer
+  description: Unique customer identifier
+  required: true
+  primaryKey: true
+  primaryKeyPosition: 1
+- name: name
+  logicalType: string
+  physicalType: varchar
+  description: Full name of the customer
+  required: true
+- name: email
+  logicalType: string
+  physicalType: varchar
+  description: Email address of the customer
+  required: true
+- name: country
+  logicalType: string
+  physicalType: varchar
+  description: Country of the customer
+  required: true
+- name: created_at
+  logicalType: timestamp
+  physicalType: timestamp
+  description: Timestamp when the customer was created
+  required: true
+- name: updated_at
+  logicalType: timestamp
+  physicalType: timestamp
+  description: Timestamp when the customer was last updated
+  required: true
+- name: _raw_run_id
+  logicalType: string
+  description: Run id of the job that wrote the record
+  required: true
+- name: _raw_nominal_date
+  logicalType: string
+  description: Nominal time of the run that wrote the record
+  required: true
+- name: _raw_created_at
+  logicalType: timestamp
+  description: When the record was written
+  required: true
+- name: _source_created_at
+  logicalType: timestamp
+  description: Creation timestamp of the record in the source
+  required: true

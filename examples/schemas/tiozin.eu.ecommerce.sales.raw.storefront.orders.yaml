@@ -1,38 +1,48 @@
 name: orders
-physicalName: orders
 physicalType: table
+physicalName: orders
 description: Raw order transaction data ingested from source system.
-
 properties:
-
-  - name: id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    primaryKey: true
-    primaryKeyPosition: 1
-    description: Unique order identifier
-
-  - name: customer_id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    description: Reference to the customer who placed the order
-
-  - name: total
-    logicalType: number
-    physicalType: decimal
-    required: true
-    description: Total amount of the order
-
-  - name: status
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Current status of the order
-
-  - name: created_at
-    logicalType: timestamp
-    physicalType: timestamp
-    required: true
-    description: Timestamp when the order was placed
+- name: id
+  logicalType: integer
+  physicalType: integer
+  description: Unique order identifier
+  required: true
+  primaryKey: true
+  primaryKeyPosition: 1
+- name: customer_id
+  logicalType: integer
+  physicalType: integer
+  description: Reference to the customer who placed the order
+  required: true
+- name: total
+  logicalType: number
+  physicalType: decimal
+  description: Total amount of the order
+  required: true
+- name: status
+  logicalType: string
+  physicalType: varchar
+  description: Current status of the order
+  required: true
+- name: created_at
+  logicalType: timestamp
+  physicalType: timestamp
+  description: Timestamp when the order was placed
+  required: true
+- name: _raw_run_id
+  logicalType: string
+  description: Run id of the job that wrote the record
+  required: true
+- name: _raw_nominal_date
+  logicalType: string
+  description: Nominal time of the run that wrote the record
+  required: true
+- name: _raw_created_at
+  logicalType: timestamp
+  description: When the record was written
+  required: true
+- name: _source_created_at
+  logicalType: timestamp
+  description: Creation timestamp of the record in the source
+  required: true
