@@ -61,6 +61,9 @@ class SchemaRegistryProxy(wrapt.ObjectProxy):
     def register(self, subject: str, schema: Schema) -> None:
         registry: SchemaRegistry = self.__wrapped__
         subject = self._resolve_subject(subject)
+
+        schema.name = default(schema.name, registry.context.model)
+
         registry.info(f"📝 `{registry.context.name}` registering schema `{subject}`")
         registry.register(subject, schema)
 
