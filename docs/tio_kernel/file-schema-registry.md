@@ -46,7 +46,7 @@ examples/schemas/
 
 When `location` is not set, the subject is used as the path, resolved relative to the working directory.
 
-Registering a schema serializes it back to YAML and writes it to that same path, replacing the file when it already exists.
+Registering a schema serializes it back to YAML and writes it to that same path, replacing the file when it already exists. When the schema has no `name`, the file gets the step's `model` as the name, as [SchemaRegistry](../concepts/registries.md#schemaregistry) describes.
 
 If no file matches the subject, the registry raises `SchemaNotFoundError`. With `failfast: false`, the framework logs a warning and returns `None` instead, and the step runs without a schema.
 
