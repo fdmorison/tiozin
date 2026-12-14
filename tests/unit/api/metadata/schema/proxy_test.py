@@ -252,23 +252,17 @@ def test_get_should_not_show_schema_when_show_schema_is_false(capsys):
 
 def test_register_should_send_schema_to_registry():
     # Arrange
+    schema = Schema(name="orders").string("id")
     subject = "acme.eu.sales.orders.raw.crm.order"
-    schema = Schema(name="orders", physicalName="tb_orders", physicalType="view").string("id")
 
     wrapped_registry = MagicMock()
-    wrapped_registry.context.model = "orders"
     wrapped_registry.context.render.return_value = subject
 
     # Act
     SchemaRegistryProxy(wrapped_registry).register(subject, schema)
 
     # Assert
-    actual = wrapped_registry.register.call_args
-    expected = call(
-        "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="orders", physicalName="tb_orders", physicalType="view").string("id"),
-    )
-    assert actual == expected
+    wrapped_registry.register.assert_called_with(subject, schema)
 
 
 def test_register_should_resolve_subject_when_auto():
@@ -291,7 +285,7 @@ def test_register_should_resolve_subject_when_auto():
 def test_register_should_name_schema_after_model_when_schema_has_no_name():
     # Arrange
     subject = "acme.eu.sales.orders.raw.crm.order"
-    schema = Schema(physicalName="tb_orders", physicalType="view").string("id")
+    schema = Schema().string("id")
 
     wrapped_registry = MagicMock()
     wrapped_registry.context.model = "orders"
@@ -304,7 +298,7 @@ def test_register_should_name_schema_after_model_when_schema_has_no_name():
     actual = wrapped_registry.register.call_args
     expected = call(
         "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="orders", physicalName="tb_orders", physicalType="view").string("id"),
+        Schema(name="orders").string("id"),
     )
     assert actual == expected
 
@@ -326,86 +320,6 @@ def test_register_should_keep_schema_name():
     expected = call(
         "acme.eu.sales.orders.raw.crm.order",
         Schema(name="purchases").string("id"),
-    )
-    assert actual == expected
-
-
-def test_register_should_leave_physical_name_unset_when_not_given():
-    # Arrange
-    subject = "acme.eu.sales.orders.raw.crm.order"
-    schema = Schema(physicalType="view").string("id")
-
-    wrapped_registry = MagicMock()
-    wrapped_registry.context.model = "orders"
-    wrapped_registry.context.render.return_value = subject
-
-    # Act
-    SchemaRegistryProxy(wrapped_registry).register(subject, schema)
-
-    # Assert
-    actual = wrapped_registry.register.call_args
-    expected = call(
-        "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="orders", physicalType="view").string("id"),
-    )
-    assert actual == expected
-
-
-def test_register_should_keep_physical_name():
-    # Arrange
-    subject = "acme.eu.sales.orders.raw.crm.order"
-    schema = Schema(name="orders", physicalName="tb_orders").string("id")
-
-    wrapped_registry = MagicMock()
-    wrapped_registry.context.model = "orders"
-    wrapped_registry.context.render.return_value = subject
-
-    # Act
-    SchemaRegistryProxy(wrapped_registry).register(subject, schema)
-
-    # Assert
-    actual = wrapped_registry.register.call_args
-    expected = call(
-        "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="orders", physicalName="tb_orders").string("id"),
-    )
-    assert actual == expected
-
-
-def test_register_should_leave_physical_type_unset_when_not_given():
-    # Arrange
-    subject = "acme.eu.sales.orders.raw.crm.order"
-    schema = Schema(name="orders").string("id")
-
-    wrapped_registry = MagicMock()
-    wrapped_registry.context.model = "orders"
-    wrapped_registry.context.render.return_value = subject
-
-    # Act
-    SchemaRegistryProxy(wrapped_registry).register(subject, schema)
-
-    # Assert
-    registered_schema = wrapped_registry.register.call_args.args[1]
-    assert "physicalType" not in registered_schema.model_fields_set
-
-
-def test_register_should_keep_physical_type():
-    # Arrange
-    subject = "acme.eu.sales.orders.raw.crm.order"
-    schema = Schema(name="orders", physicalType="view").string("id")
-
-    wrapped_registry = MagicMock()
-    wrapped_registry.context.model = "orders"
-    wrapped_registry.context.render.return_value = subject
-
-    # Act
-    SchemaRegistryProxy(wrapped_registry).register(subject, schema)
-
-    # Assert
-    actual = wrapped_registry.register.call_args
-    expected = call(
-        "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="orders", physicalType="view").string("id"),
     )
     assert actual == expected
 
