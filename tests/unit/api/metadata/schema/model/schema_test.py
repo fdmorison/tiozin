@@ -2431,6 +2431,34 @@ def test_evolve_should_promote_integer_when_numeric_promotion_is_allowed():
     assert actual == expected
 
 
+def test_evolve_should_keep_contract_order_by_default():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("name").string("phone").string("id")
+
+    # Act
+    result = contract.evolve(observed)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["id", "email", "name", "phone"]
+    assert actual == expected
+
+
+def test_evolve_should_keep_observed_order_when_requested():
+    # Arrange
+    contract = Schema(name="contract").string("id").string("email").string("name")
+    observed = Schema(name="observed").string("name").string("phone").string("id")
+
+    # Act
+    result = contract.evolve(observed, keep_observed_order=True)
+
+    # Assert
+    actual = list(result.find_all_fields())
+    expected = ["name", "phone", "id", "email"]
+    assert actual == expected
+
+
 def test_document_from_should_copy_contract_documentation():
     # Arrange
     observed = Schema(name="observed").integer("id")
