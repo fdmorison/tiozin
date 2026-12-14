@@ -33,3 +33,4 @@ outputs:
     partition_by:
     - filestem
     schema_subject: auto
+    schema_evolution: true

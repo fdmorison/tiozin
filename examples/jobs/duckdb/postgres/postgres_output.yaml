@@ -50,3 +50,4 @@ outputs:
       - CREATE INDEX IF NOT EXISTS idx_customers_email   ON public.customers(email)
       - CREATE INDEX IF NOT EXISTS idx_customers_country ON public.customers(country)
     schema_subject: auto
+    schema_evolution: true

@@ -37,3 +37,4 @@ outputs:
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}/date={{today}}
     mode: overwrite
     schema_subject: auto
+    schema_evolution: true

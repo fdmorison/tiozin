@@ -43,3 +43,4 @@ outputs:
     name: save_it
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}/{{ today }}
     schema_subject: auto
+    schema_evolution: true

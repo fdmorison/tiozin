@@ -88,3 +88,5 @@ outputs:
     format: iceberg
     mode: truncate
     partition_by: days(created_at)
+    schema_subject: auto
+    schema_evolution: true

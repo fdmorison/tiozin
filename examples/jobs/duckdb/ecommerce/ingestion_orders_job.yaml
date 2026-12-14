@@ -46,3 +46,4 @@ outputs:
     format: parquet
     mode: overwrite
     schema_subject: auto
+    schema_evolution: true

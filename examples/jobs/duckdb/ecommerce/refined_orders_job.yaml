@@ -87,3 +87,4 @@ outputs:
     partition_by:
       - country
     schema_subject: auto
+    schema_evolution: true
