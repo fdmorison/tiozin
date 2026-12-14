@@ -1,38 +1,32 @@
 name: orders
-physicalName: orders
 physicalType: table
+physicalName: orders
 description: Raw order transaction data ingested from source system.
-
 properties:
-
-  - name: id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    primaryKey: true
-    primaryKeyPosition: 1
-    description: Unique order identifier
-
-  - name: customer_id
-    logicalType: integer
-    physicalType: integer
-    required: true
-    description: Reference to the customer who placed the order
-
-  - name: total
-    logicalType: number
-    physicalType: decimal
-    required: true
-    description: Total amount of the order
-
-  - name: status
-    logicalType: string
-    physicalType: varchar
-    required: true
-    description: Current status of the order
-
-  - name: created_at
-    logicalType: timestamp
-    physicalType: timestamp
-    required: true
-    description: Timestamp when the order was placed
+- name: id
+  logicalType: integer
+  physicalType: integer
+  description: Unique order identifier
+  required: true
+  primaryKey: true
+  primaryKeyPosition: 1
+- name: customer_id
+  logicalType: integer
+  physicalType: integer
+  description: Reference to the customer who placed the order
+  required: true
+- name: total
+  logicalType: number
+  physicalType: decimal
+  description: Total amount of the order
+  required: true
+- name: status
+  logicalType: string
+  physicalType: varchar
+  description: Current status of the order
+  required: true
+- name: created_at
+  logicalType: timestamp
+  physicalType: timestamp
+  description: Timestamp when the order was placed
+  required: true
