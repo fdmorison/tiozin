@@ -134,6 +134,17 @@ With this option, three more rules apply:
 - **A floating point number in both schemas takes the observed format when it is larger.** A contract `number("price")`, which counts as `f32`, becomes `f64` when the observed `price` comes from `float64("price")`. The format never narrows, so a contract `float64("price")` stays `f64` when the observed `price` is `f32`.
 - **A decimal in both schemas takes the observed precision when it is larger and the scale is the same.** A contract `decimal("price", 10, 2)` becomes `decimal(12,2)` when the observed `price` comes from `decimal("price", 12, 2)`. The precision never narrows, and it stays as it is when the scales differ, such as `decimal(10,2)` with `decimal(12,4)`. A contract `number` without precision stays as it is, so a float never turns into a decimal.
 
+When the contract should follow the property order of the data instead of its own, `keep_observed_order=True` puts the properties in the observed order at every level, and properties only in the contract come last:
+
+```python
+contract = Schema(name="users").integer("id").string("email").string("name")
+observed = Schema(name="users").string("name").integer("id").string("phone")
+
+contract.evolve(observed, keep_observed_order=True)
+list(contract.find_all_fields())
+# → ['name', 'id', 'phone', 'email']
+```
+
 The rules apply at every level of nesting. Names are case sensitive, so `email` and `Email` are two different properties.
 
 ## Copy Documentation
