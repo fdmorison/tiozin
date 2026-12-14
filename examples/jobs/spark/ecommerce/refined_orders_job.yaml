@@ -27,7 +27,6 @@ inputs:
     model: customers
     path: .output/lake-ecommerce-{{layer}}/{{product}}/{{model}}
     format: parquet
-    schema_subject: auto
 
   - kind: SparkFileInput
     name: load_orders
@@ -36,7 +35,6 @@ inputs:
     model: orders
     path: .output/lake-ecommerce-{{layer}}/{{product}}/{{model}}
     format: parquet
-    schema_subject: auto
 
 transforms:
   - kind: SparkSqlTransform
@@ -88,3 +86,5 @@ outputs:
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}
     partition_by:
       - country
+    schema_subject: auto
+    schema_evolution: true

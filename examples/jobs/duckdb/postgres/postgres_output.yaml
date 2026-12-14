@@ -27,7 +27,6 @@ inputs:
     path: examples/data/ecommerce/customers.csv
     format: csv
     header: true
-    schema_subject: auto
 
 outputs:
   - kind: DuckdbPostgresOutput
@@ -50,3 +49,4 @@ outputs:
       - GRANT ALL ON public.customers TO postgres
       - CREATE INDEX IF NOT EXISTS idx_customers_email   ON public.customers(email)
       - CREATE INDEX IF NOT EXISTS idx_customers_country ON public.customers(country)
+    schema_subject: auto

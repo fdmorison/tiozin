@@ -25,7 +25,6 @@ inputs:
     format: csv
     header: true
     inferSchema: true
-    schema_subject: auto
 
 transforms:
   - kind: SparkSqlTransform
@@ -47,3 +46,5 @@ outputs:
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}
     format: parquet
     mode: overwrite
+    schema_subject: auto
+    schema_evolution: true

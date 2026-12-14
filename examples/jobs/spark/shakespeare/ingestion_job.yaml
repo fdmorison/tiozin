@@ -27,7 +27,6 @@ inputs:
     path: examples/data/{{product}}
     format: text
     explode_filepath: true
-    schema_subject: auto
 
 outputs:
   - kind: SparkFileOutput
@@ -35,3 +34,5 @@ outputs:
     path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}/date={{today}}
     partition_by:
     - filestem
+    schema_subject: auto
+    schema_evolution: true
