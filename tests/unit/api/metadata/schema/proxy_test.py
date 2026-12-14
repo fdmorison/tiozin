@@ -295,12 +295,7 @@ def test_register_should_name_schema_after_model_when_schema_has_no_name():
     SchemaRegistryProxy(wrapped_registry).register(subject, schema)
 
     # Assert
-    actual = wrapped_registry.register.call_args
-    expected = call(
-        "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="orders").string("id"),
-    )
-    assert actual == expected
+    wrapped_registry.register.assert_called_with(subject, Schema(name="orders").string("id"))
 
 
 def test_register_should_keep_schema_name():
@@ -316,12 +311,7 @@ def test_register_should_keep_schema_name():
     SchemaRegistryProxy(wrapped_registry).register(subject, schema)
 
     # Assert
-    actual = wrapped_registry.register.call_args
-    expected = call(
-        "acme.eu.sales.orders.raw.crm.order",
-        Schema(name="purchases").string("id"),
-    )
-    assert actual == expected
+    wrapped_registry.register.assert_called_with(subject, Schema(name="purchases").string("id"))
 
 
 def test_register_should_raise_when_identifier_is_empty():
