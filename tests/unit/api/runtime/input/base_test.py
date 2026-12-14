@@ -21,3 +21,24 @@ def test_input_should_expose_resource_fields(input_stub: InputStub):
         "model": "orders",
     }
     assert actual == expected
+
+
+# =============================================================================
+# Testing Input.schema_evolution
+# =============================================================================
+
+
+def test_schema_evolution_should_default_to_false():
+    # Act
+    result = InputStub(name="orders")
+
+    # Assert
+    assert not result.schema_evolution
+
+
+def test_schema_evolution_should_be_enabled_when_requested():
+    # Act
+    result = InputStub(name="orders", schema_evolution=True)
+
+    # Assert
+    assert result.schema_evolution
