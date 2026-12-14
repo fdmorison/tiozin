@@ -163,6 +163,7 @@ def test_load_should_load_step_plugin(factory: TiozinRegistry, kind: str):
         model=None,
         schema_subject=None,
         schema_version=None,
+        schema_evolution=False,
         options={},
         verbose=True,
         force_error=False,
