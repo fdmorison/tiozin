@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.1](https://github.com/fdmorison/tiozin/compare/tiozin-v6.1.0...tiozin-v6.1.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **core:** Upgrade filelock to clear Dependabot security alerts ([#456](https://github.com/fdmorison/tiozin/issues/456)) ([48ba85b](https://github.com/fdmorison/tiozin/commit/48ba85b6a584e565707fdb1facd632bf29c6c12a))
+
 ## [6.1.0](https://github.com/fdmorison/tiozin/compare/tiozin-v6.0.2...tiozin-v6.1.0) (2026-12-14)
 
 
