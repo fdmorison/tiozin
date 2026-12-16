@@ -94,6 +94,9 @@ Issues = "https://github.com/fdmorison/tiozin/issues"
 
 [tool.uv]
 required-version = ">=0.8.1"
+constraint-dependencies = [
+  "filelock >=4.3.0",
+]
 
 [[tool.uv.index]]
 name = "pypi"
