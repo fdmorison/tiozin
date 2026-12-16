@@ -8,6 +8,9 @@ resolution-markers = [
     "python_full_version < '3.12'",
 ]
 
+[manifest]
+constraints = [{ name = "filelock", specifier = ">=4.3.0" }]
+
 [[package]]
 name = "adlfs"
 version = "2025.8.0"
